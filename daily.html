@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Report — StudyTrack</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #f7f7fb; color: #1a1a2e; line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column; }
+    .form-page { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 24px; }
+    .card { background: #fff; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.07); padding: 28px; width: 100%; max-width: 550px; }
+    .card h1 { color: #2c2c7a; margin-bottom: 6px; }
+    .subtitle { color: #777; font-size: 0.9rem; margin-bottom: 18px; }
+    label { display: block; font-size: 0.9rem; font-weight: 600; margin: 14px 0 6px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #ccd; border-radius: 8px; font-size: 1rem; font-family: inherit; }
+    input[type="range"] { padding: 0; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #4446c0; border-color: transparent; }
+    .range-val { display: inline-block; background: #eef0ff; color: #4446c0; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-left: 8px; font-size: 0.85rem; }
+    
+    .course-row { display: flex; gap: 10px; margin-bottom: 8px; align-items: flex-end; }
+    .course-row input { flex: 1; }
+    .course-row button { background: #fdecea; color: #c0392b; border: none; padding: 10px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; height: 42px; }
+    .add-course-btn { background: #eef0ff; color: #4446c0; border: none; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: bold; cursor: pointer; margin-top: 4px; }
+
+    .submit-btn { width: 100%; margin-top: 24px; padding: 12px; background: #4446c0; color: #fff; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+    .submit-btn:hover { background: #3638a8; }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .error { color: #c0392b; font-size: 0.9rem; margin-top: 8px; min-height: 20px; }
+    .back-link { display: block; text-align: center; margin-top: 16px; font-size: 0.85rem; color: #888; text-decoration: none; }
+    
+    .whatsapp-box { background: #e8f9ed; border: 1px solid #25D366; border-radius: 10px; padding: 16px; text-align: center; margin-top: 20px; }
+    .whatsapp-box h3 { color: #128C7E; font-size: 1rem; margin-bottom: 4px; }
+    .whatsapp-box p { font-size: 0.85rem; color: #555; margin-bottom: 10px; }
+    .whatsapp-btn { display: inline-block; background: #25D366; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; font-size: 0.95rem; }
+    
+    .success { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+    .success h2 { color: #1e8a4c; font-size: 1.8rem; }
+    .success p { margin-top: 12px; font-style: italic; color: #4446c0; }
+    .success a { margin-top: 24px; background: #4446c0; color: #fff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: 600; }
+    
+    .footer { text-align: center; padding: 20px; font-size: 0.85rem; color: #888; margin-top: auto; }
+    .footer a { color: #4446c0; text-decoration: none; font-weight: 600; }
+
+    /* WhatsApp Floating Button */
+    .wa-float { position: fixed; width: 60px; height: 60px; bottom: 20px; right: 20px; background-color: #25D366; color: #FFF; border-radius: 50px; text-align: center; font-size: 30px; box-shadow: 2px 2px 3px #999; z-index: 100; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+    .wa-float:hover { background-color: #128C7E; color: #fff; }
+  </style>
+</head>
+<body>
+  <main class="form-page" id="pageContent">
+    <form class="card" id="dailyForm">
+      <h1>Daily Report</h1>
+      <p class="subtitle">Takes 5 minutes. Be honest — it helps you and the admin help you.</p>
+
+      <label for="date">Date</label>
+      <input type="date" id="date" required />
+
+      <label>Courses Studied (Code & Hours)</label>
+      <div id="courseContainer">
+        <div class="course-row">
+          <input type="text" class="course-code" placeholder="e.g. CHE 101" required />
+          <input type="number" class="course-hours" placeholder="Hrs" step="0.5" min="0" required style="max-width: 80px;" />
+        </div>
+      </div>
+      <button type="button" class="add-course-btn" id="addCourseBtn">+ Add Another Course</button>
+
+      <label for="pastQAttempted">Past Questions: Attempted</label>
+      <input type="number" id="pastQAttempted" min="0" placeholder="e.g. 20" />
+
+      <label for="pastQCorrect">Past Questions: Correct</label>
+      <input type="number" id="pastQCorrect" min="0" placeholder="e.g. 15" />
+
+      <label for="studyMethod">Main Study Method Today</label>
+      <select id="studyMethod">
+        <option value="Reading only">Reading only</option>
+        <option value="Writing summaries">Writing summaries</option>
+        <option value="Practicing past questions">Practicing past questions</option>
+        <option value="Group study">Group study</option>
+        <option value="Watching videos">Watching videos</option>
+      </select>
+
+      <label for="confused">What confused you today? (Any topic/question)</label>
+      <textarea id="confused" rows="2" placeholder="e.g. I didn't understand how to balance redox equations."></textarea>
+
+      <label for="understood">Did you understand what you read?</label>
+      <select id="understood">
+        <option>Yes</option>
+        <option>Partly</option>
+        <option>No</option>
+      </select>
+
+      <label>Confidence level <span class="range-val" id="confVal">5</span>/10</label>
+      <input type="range" id="confidence" min="1" max="10" value="5" />
+
+      <label for="distraction">Biggest distraction today</label>
+      <select id="distraction">
+        <option value="none">None</option>
+        <option value="phone">Phone</option>
+        <option value="tiredness">Tiredness</option>
+        <option value="noise">Noise</option>
+        <option value="friends">Friends / chat</option>
+        <option value="other">Other</option>
+      </select>
+
+      <label for="improve">One thing you'll improve tomorrow</label>
+      <input type="text" id="improve" placeholder="e.g. Start studying before 8pm" />
+
+      <label for="sleep">Sleep hours last night</label>
+      <input type="number" id="sleep" step="0.5" min="0" placeholder="e.g. 7" />
+
+      <label for="attended">Did you attend all classes?</label>
+      <select id="attended">
+        <option value="Yes">Yes</option>
+        <option value="No">No</option>
+      </select>
+
+      <label for="complaint">Complaint / problem (private to admin)</label>
+      <textarea id="complaint" rows="3" placeholder="Anything you want the admin to know — only they will see this."></textarea>
+
+      <button type="submit" class="submit-btn" id="submitBtn">Submit Daily Report</button>
+      <p class="error" id="errorMsg"></p>
+      <a href="/dashboard" class="back-link">← Back to dashboard</a>
+
+      <div class="whatsapp-box">
+        <h3>Need help with a course?</h3>
+        <p>Message the Admin directly on WhatsApp for guidance.</p>
+        <a href="https://wa.me/2349125164557" target="_blank" class="whatsapp-btn">Chat on WhatsApp</a>
+      </div>
+    </form>
+  </main>
+
+  <footer class="footer">Built by <a href="https://ibnwakeel.name.ng" target="_blank">Ibn Wakeel</a></footer>
+
+  <!-- WhatsApp Floating Button -->
+  <a href="https://wa.me/2349125164557" class="wa-float" target="_blank">
+    <svg width="35" height="35" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+  </a>
+
+  <script>
+    const SUPABASE_URL = "https://adqhxlonnzmvkpahktco.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_sJvvDMC-9AYYbAwMQSxrCA_l8KicMNO";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const rawUser = localStorage.getItem("currentUser");
+    if (!rawUser) window.location.href = "/login";
+    const user = rawUser ? JSON.parse(rawUser) : null;
+
+    document.getElementById("date").value = new Date().toISOString().slice(0, 10);
+    
+    const confInput = document.getElementById("confidence");
+    const confVal = document.getElementById("confVal");
+    confInput.addEventListener("input", () => confVal.textContent = confInput.value);
+
+    document.getElementById("addCourseBtn").addEventListener("click", () => {
+      const container = document.getElementById("courseContainer");
+      const newRow = document.createElement("div");
+      newRow.className = "course-row";
+      newRow.innerHTML = `
+        <input type="text" class="course-code" placeholder="e.g. MTH 102" required />
+        <input type="number" class="course-hours" placeholder="Hrs" step="0.5" min="0" required style="max-width: 80px;" />
+        <button type="button" onclick="this.parentElement.remove()">X</button>
+      `;
+      container.appendChild(newRow);
+    });
+
+    document.getElementById("dailyForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      const err = document.getElementById("errorMsg");
+      err.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "Saving…";
+
+      // Gather courses safely
+      const codes = Array.from(document.querySelectorAll(".course-code")).map(i => i.value.trim());
+      const hours = Array.from(document.querySelectorAll(".course-hours")).map(i => Number(i.value));
+      
+      let coursesString = "";
+      let totalHours = 0;
+      for(let i=0; i<codes.length; i++) {
+        if(codes[i]) {
+          coursesString += `${codes[i]} (${hours[i] || 0}h), `;
+          totalHours += (hours[i] || 0);
+        }
+      }
+      coursesString = coursesString.replace(/,\s*$/, "");
+
+      const studyDetails = `Method: ${document.getElementById("studyMethod").value || "N/A"} | Confused: ${document.getElementById("confused").value.trim() || "None"}`;
+
+      const entry = {
+        student_email: user.email,
+        student_name: user.full_name || user.email,
+        date: document.getElementById("date").value,
+        courses: coursesString,
+        hours_read: totalHours,
+        hours_past_questions: Number(document.getElementById("pastQAttempted").value) || 0, 
+        topics: studyDetails,
+        understood: document.getElementById("understood").value, 
+        confidence: Number(confInput.value), 
+        distraction: document.getElementById("distraction").value,
+        improve_tomorrow: document.getElementById("improve").value.trim(),
+        sleep_hours: Number(document.getElementById("sleep").value) || 0,
+        attended_classes: document.getElementById("attended").value,
+        complaint: document.getElementById("complaint").value.trim()
+      };
+
+      const { error } = await db.from("daily_reports").insert(entry);
+
+      if (error) {
+        err.textContent = error.message;
+        btn.disabled = false;
+        btn.textContent = "Submit Daily Report";
+        return;
+      }
+
+      // --- STREAK CALCULATION LOGIC ---
+      const todayStr = new Date().toISOString().slice(0, 10);
+      
+      // Get the most recent report BEFORE today
+      const { data: pastReports } = await db
+        .from("daily_reports")
+        .select("date")
+        .eq("student_email", user.email)
+        .lt("date", todayStr)
+        .order("date", { ascending: false })
+        .limit(1);
+
+      // Get current streak from profile
+      const { data: profile } = await db.from("students").select("streak").eq("email", user.email).single();
+      let currentStreak = profile?.streak || 0;
+
+      if (pastReports && pastReports.length > 0) {
+        const lastDate = new Date(pastReports[0].date);
+        const todayDate = new Date(todayStr);
+        
+        // Calculate difference in days
+        const diffTime = Math.abs(todayDate - lastDate);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+
+        if (diffDays === 1) {
+          // Studied yesterday = +1 streak
+          currentStreak += 1;
+        } else if (diffDays > 1) {
+          // Missed a day = reset to 1
+          currentStreak = 1;
+        }
+        // If diffDays === 0 (studied earlier today), streak stays the same
+      } else {
+        // First ever report
+        currentStreak = 1;
+      }
+
+      // Update the streak in the database
+      await db.from("students").update({ streak: currentStreak }).eq("email", user.email);
+      // ---------------------------------
+
+      document.body.innerHTML = `
+        <main class="success">
+          <h2>Entry saved ✅</h2>
+          <p> You are on a <b>${currentStreak}-day</b> study streak!</p>
+          <a href="/dashboard">Back to dashboard</a>
+        </main>
+      `;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — StudyTrack</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, sans-serif; background: #f7f7fb; color: #1a1a2e; line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column; }
+    .wrap { flex: 1; max-width: 860px; margin: 0 auto; padding: 24px; width: 100%; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .top h1 { font-size: 1.5rem; color: #2c2c7a; }
+    .logout-btn { background: none; border: none; color: #888; text-decoration: underline; cursor: pointer; font-size: 0.9rem; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid #e3e3ea; flex-wrap: wrap; }
+    .tab { padding: 10px 16px; background: none; border: none; font-weight: 600; color: #777; border-bottom: 3px solid transparent; cursor: pointer; }
+    .tab.active { color: #2c2c7a; border-bottom-color: #4446c0; }
+
+    .analytics { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .stat-box { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); text-align: center; }
+    .stat-box .num { font-size: 1.5rem; font-weight: bold; color: #4446c0; }
+    .stat-box .label { font-size: 0.75rem; color: #777; margin-top: 4px; }
+
+    .btn { padding: 10px 16px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; }
+    .btn-primary { background: #4446c0; color: #fff; }
+    .btn-success { background: #1e8a4c; color: #fff; }
+    .btn-danger { background: #fdecea; color: #c0392b; }
+    .btn-danger:hover { background: #c0392b; color: #fff; }
+
+    .controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .search-row { flex: 1; display: flex; gap: 8px; min-width: 250px; }
+    .search-row input { flex: 1; padding: 10px 12px; border: 1px solid #ccd; border-radius: 8px; font-size: 0.95rem; }
+    .filter-toggle { padding: 10px 16px; border: 1px solid #ccd; background: #fff; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 600; color: #555; white-space: nowrap; }
+    .filter-toggle.on { background: #4446c0; color: #fff; border-color: #4446c0; }
+
+    .report-card, .exam-card, .msg-card, .student-card, .feedback-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); position: relative; }
+    .report-card { border-left: 4px solid #4446c0; }
+    .report-card.has-complaint { border-left-color: #c0392b; }
+    .exam-card { border-left: 4px solid #c0392b; display:flex; justify-content:space-between; align-items:center; }
+    .msg-card { border-left: 4px solid #ff9a9e; }
+    .student-card { border-left: 4px solid #1e8a4c; display: flex; align-items: center; gap: 16px; }
+    .feedback-card { border-left: 4px solid #f39c12; }
+    
+    .student-avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; background: #eef0ff; border: 2px solid #1e8a4c; }
+
+    .report-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .report-name { font-weight: 700; font-size: 1rem; }
+    .report-email { font-size: 0.8rem; color: #888; }
+    .report-date { font-size: 0.85rem; color: #888; margin-top: 2px; }
+    .badge-complaint { background: #fdecea; color: #c0392b; font-size: 0.72rem; padding: 4px 8px; border-radius: 6px; font-weight: 700; }
+    
+    .report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px 16px; margin-top: 12px; font-size: 0.88rem; color: #444; padding-right: 40px;}
+    .report-grid div { padding: 2px 0; }
+    .report-grid strong { color: #333; }
+    .complaint-text { margin-top: 12px; background: #fdecea; color: #a83224; padding: 10px 12px; border-radius: 8px; font-size: 0.9rem; }
+
+    .delete-btn { position: absolute; right: 16px; bottom: 16px; background: #fdecea; color: #c0392b; border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: bold; cursor: pointer; }
+    .delete-btn:hover { background: #c0392b; color: white; }
+
+    .msg-header { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px; }
+    .msg-name { font-weight: bold; color: #2c2c7a; }
+    .msg-body { font-size: 0.95rem; color: #333; margin-bottom: 10px; }
+    .msg-reply { background: #f3f4ff; padding: 10px; border-radius: 6px; font-size: 0.9rem; color: #4446c0; margin-bottom: 8px; }
+    .reply-row { display: flex; gap: 8px; margin-top: 8px; }
+    .reply-row input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 6px; }
+
+    .settings-card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); }
+    .status-row { display: flex; align-items: center; justify-content: space-between; margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee; }
+    .status-text { font-weight: bold; font-size: 1.1rem; }
+
+    .empty, .loading { text-align: center; color: #999; padding: 40px 20px; font-style: italic; }
+    .footer { text-align: center; padding: 20px; font-size: 0.85rem; color: #888; margin-top: auto; }
+    .footer a { color: #4446c0; text-decoration: none; font-weight: 600; }
+    .denied { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="wrap" id="adminContent" style="display:none;">
+    <div class="top">
+      <h1>🛠 Admin Panel</h1>
+      <button class="logout-btn" id="logoutBtn">Log out</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tabReports">Reports</button>
+      <button class="tab" id="tabStudents"> Directory</button>
+      <button class="tab" id="tabExams"> Exams</button>
+      <button class="tab" id="tabMessages"> Messages</button>
+      <button class="tab" id="tabFeedback"> Feedback</button>
+      <button class="tab" id="tabSettings"> Settings</button>
+    </div>
+
+    <!-- REPORTS TAB -->
+    <div id="sectionReports">
+      <div class="analytics">
+        <div class="stat-box"><div class="num" id="statAvgHrs">0h</div><div class="label">Avg Hours Today</div></div>
+        <div class="stat-box"><div class="num" id="statTopCourse">-</div><div class="label">Top Course</div></div>
+        <div class="stat-box"><div class="num" id="statComplaints">0</div><div class="label">Total Complaints</div></div>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom: 14px; border-bottom: 1px solid #e3e3ea; padding-bottom:10px;">
+        <button class="tab active" id="subTabDaily" style="padding: 6px 12px; border-radius:6px; background:#eef0ff; color:#4446c0; border:none; font-weight:bold; cursor:pointer;">Daily</button>
+        <button class="tab" id="subTabWeekly" style="padding: 6px 12px; border-radius:6px; background:none; color:#777; border:none; font-weight:bold; cursor:pointer;">Weekly</button>
+      </div>
+      <div class="controls">
+        <button class="btn btn-success" id="exportBtn">⬇ Export to Excel</button>
+        <div class="search-row">
+          <input type="text" id="searchInput" placeholder="Search by student name or email…" />
+          <button class="filter-toggle" id="filterBtn">⚠ Complaints</button>
+        </div>
+      </div>
+      <div id="listBox"><div class="loading">Loading reports…</div></div>
+    </div>
+
+    <!-- STUDENTS TAB -->
+    <div id="sectionStudents" style="display:none;">
+      <div class="controls"><button class="btn btn-success" id="exportEmailsBtn"> Export All Emails (Excel)</button></div>
+      <div id="studentList"></div>
+    </div>
+
+    <!-- EXAMS TAB -->
+    <div id="sectionExams" style="display:none;">
+      <div style="background:#fff; padding:16px; border-radius:12px; box-shadow:0 3px 12px rgba(0,0,0,0.05); margin-bottom:20px; display:flex; gap:10px; flex-wrap:wrap;">
+        <input type="text" id="examCourse" placeholder="Course Code (e.g. CHE 101)" style="flex:1; padding:10px; border:1px solid #ccc; border-radius:6px;" />
+        <input type="date" id="examDate" style="padding:10px; border:1px solid #ccc; border-radius:6px;" />
+        <button class="btn btn-primary" id="addExamBtn">Add Exam</button>
+      </div>
+      <div id="examList"></div>
+    </div>
+
+    <!-- MESSAGES TAB -->
+    <div id="sectionMessages" style="display:none;">
+      <div id="messageList"></div>
+    </div>
+
+    <!-- FEEDBACK TAB -->
+    <div id="sectionFeedback" style="display:none;">
+      <div id="feedbackList"></div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div id="sectionSettings" style="display:none;">
+      <div class="settings-card">
+        <h3 style="color:#2c2c7a; margin-bottom:6px;">Study Room Status</h3>
+        <p style="font-size:0.9rem; color:#555;">Lock the room to stop students from sending messages.</p>
+        <div class="status-row">
+          <span id="roomStatusText" class="status-text" style="color:#1e8a4c;">🟢 Unlocked (Open)</span>
+          <button id="toggleLockBtn" class="btn btn-danger">Lock Room</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="footer">Built by <a href="https://ibnwakeel.name.ng" target="_blank">Ibn Wakeel</a></footer>
+
+  <script>
+    const SUPABASE_URL = "https://adqhxlonnzmvkpahktco.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_sJvvDMC-9AYYbAwMQSxrCA_l8KicMNO";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const rawUser = localStorage.getItem("currentUser");
+    if (!rawUser) window.location.href = "login.html";
+    const user = rawUser ? JSON.parse(rawUser) : null;
+
+    if (user && user.role !== "admin") {
+      document.body.innerHTML = `<main class="denied"><h2>Access denied</h2><p>Admins only.</p><a href="dashboard.html">← Back to dashboard</a></main>`;
+    } else if (user) {
+      document.getElementById("adminContent").style.display = "block";
+      startAdmin();
+    }
+
+    let activeSubTab = "daily";
+    let dailyData = [], weeklyData = [], searchTerm = "", complaintsOnly = false;
+    let messageAutoRefresh;
+
+    function startAdmin() {
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        localStorage.removeItem("currentUser");
+        window.location.href = "login.html";
+      });
+
+      document.getElementById("tabReports").addEventListener("click", () => switchMainTab("reports"));
+      document.getElementById("tabStudents").addEventListener("click", () => switchMainTab("students"));
+      document.getElementById("tabExams").addEventListener("click", () => switchMainTab("exams"));
+      document.getElementById("tabMessages").addEventListener("click", () => switchMainTab("messages"));
+      document.getElementById("tabFeedback").addEventListener("click", () => switchMainTab("feedback"));
+      document.getElementById("tabSettings").addEventListener("click", () => switchMainTab("settings"));
+
+      document.getElementById("subTabDaily").addEventListener("click", () => { activeSubTab = "daily"; updateSubTabs(); renderReports(); });
+      document.getElementById("subTabWeekly").addEventListener("click", () => { activeSubTab = "weekly"; updateSubTabs(); renderReports(); });
+
+      document.getElementById("searchInput").addEventListener("input", (e) => { searchTerm = e.target.value.toLowerCase(); renderReports(); });
+      document.getElementById("filterBtn").addEventListener("click", () => {
+        complaintsOnly = !complaintsOnly;
+        document.getElementById("filterBtn").classList.toggle("on", complaintsOnly);
+        renderReports();
+      });
+
+      document.getElementById("exportBtn").addEventListener("click", exportToExcel);
+      document.getElementById("exportEmailsBtn").addEventListener("click", exportEmails);
+
+      document.getElementById("addExamBtn").addEventListener("click", async () => {
+        const course = document.getElementById("examCourse").value.trim();
+        const date = document.getElementById("examDate").value;
+        if (!course || !date) return alert("Please enter course and date.");
+        await db.from("exams").insert({ course_code: course, exam_date: date });
+        document.getElementById("examCourse").value = "";
+        document.getElementById("examDate").value = "";
+        loadExams();
+      });
+
+      document.getElementById("toggleLockBtn").addEventListener("click", toggleRoomLock);
+
+      loadAllData();
+      loadRoomStatus();
+    }
+
+    function switchMainTab(tab) {
+      ["reports", "students", "exams", "messages", "feedback", "settings"].forEach(t => {
+        document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", tab === t);
+        document.getElementById("section" + t.charAt(0).toUpperCase() + t.slice(1)).style.display = (tab === t) ? "block" : "none";
+      });
+      if (tab === "exams") loadExams();
+      if (tab === "students") loadStudents();
+      if (tab === "feedback") loadFeedback();
+      
+      // Live Auto-Refresh for Messages
+      if (tab === "messages") {
+        loadMessages();
+        messageAutoRefresh = setInterval(loadMessages, 5000); 
+      } else {
+        clearInterval(messageAutoRefresh);
+      }
+    }
+
+    function updateSubTabs() {
+      document.getElementById("subTabDaily").style.cssText = activeSubTab === "daily" ? "padding: 6px 12px; border-radius:6px; background:#eef0ff; color:#4446c0; border:none; font-weight:bold; cursor:pointer;" : "padding: 6px 12px; border-radius:6px; background:none; color:#777; border:none; font-weight:bold; cursor:pointer;";
+      document.getElementById("subTabWeekly").style.cssText = activeSubTab === "weekly" ? "padding: 6px 12px; border-radius:6px; background:#eef0ff; color:#4446c0; border:none; font-weight:bold; cursor:pointer;" : "padding: 6px 12px; border-radius:6px; background:none; color:#777; border:none; font-weight:bold; cursor:pointer;";
+    }
+
+    async function loadAllData() {
+      const { data: d } = await db.from("daily_reports").select("*").order("created_at", { ascending: false }).limit(500);
+      dailyData = d || [];
+      const { data: w } = await db.from("weekly_reports").select("*").order("created_at", { ascending: false }).limit(500);
+      weeklyData = w || [];
+
+      const today = new Date().toISOString().slice(0, 10);
+      const todaysReports = dailyData.filter(r => r.date === today);
+      let totalHrs = 0; let courseCounts = {};
+      todaysReports.forEach(r => {
+        totalHrs += Number(r.hours_read || 0);
+        if (r.courses) r.courses.split(',').forEach(c => {
+          let courseName = c.split('(')[0].trim();
+          if (courseName) courseCounts[courseName] = (courseCounts[courseName] || 0) + 1;
+        });
+      });
+      document.getElementById("statAvgHrs").textContent = (todaysReports.length > 0 ? (totalHrs / todaysReports.length).toFixed(1) : 0) + "h";
+      let topCourse = "-"; let maxCount = 0;
+      for (let c in courseCounts) if (courseCounts[c] > maxCount) { maxCount = courseCounts[c]; topCourse = c; }
+      document.getElementById("statTopCourse").textContent = topCourse;
+      document.getElementById("statComplaints").textContent = dailyData.filter(r => r.complaint).length + weeklyData.filter(r => r.complaint).length;
+
+      renderReports();
+    }
+
+    function renderReports() {
+      const box = document.getElementById("listBox");
+      let data = activeSubTab === "daily" ? dailyData : weeklyData;
+      if (searchTerm) data = data.filter(r => (r.student_name || "").toLowerCase().includes(searchTerm) || (r.student_email || "").toLowerCase().includes(searchTerm));
+      if (complaintsOnly) data = data.filter(r => r.complaint);
+
+      if (data.length === 0) return box.innerHTML = `<div class="empty">No ${activeSubTab} reports match.</div>`;
+
+      box.innerHTML = data.map(r => {
+        const isDaily = activeSubTab === "daily";
+        const hasComplaint = !!r.complaint;
+        return `
+          <div class="report-card ${hasComplaint ? "has-complaint" : ""}">
+            <div class="report-top">
+              <div>
+                <div class="report-name">${r.student_name || "Student"}</div>
+                <div class="report-email">${r.student_email || ""}</div>
+                <div class="report-date"> ${isDaily ? r.date : "Week of " + r.week_start}</div>
+              </div>
+              ${hasComplaint ? '<span class="badge-complaint">⚠ Complaint</span>' : ""}
+            </div>
+            <div class="report-grid">
+              ${isDaily ? `
+                <div><strong>Hours:</strong> ${r.hours_read || 0}h</div>
+                <div><strong>Past Q:</strong> ${r.hours_past_questions || 0}</div>
+                <div><strong>Confidence:</strong> ${r.confidence || "—"}/10</div>
+                <div><strong>Sleep:</strong> ${r.sleep_hours || 0}h</div>
+                <div style="grid-column: 1 / -1;"><strong>Courses:</strong> ${r.courses || "—"}</div>
+                ${r.topics ? `<div style="grid-column:1/-1;"><strong>Details:</strong> ${r.topics}</div>` : ""}
+              ` : `
+                <div><strong>Rating:</strong> ${r.week_rating || "—"}/10</div>
+                <div><strong>Total hrs:</strong> ${(r.total_hours || 0).toFixed(1)}h</div>
+                <div><strong>Strong:</strong> ${r.strong_course || "—"}</div>
+                <div><strong>Weak:</strong> ${r.weak_course || "—"}</div>
+                ${r.challenge ? `<div style="grid-column:1/-1;"><strong>Challenge:</strong> ${r.challenge}</div>` : ""}
+                ${r.support_needed ? `<div style="grid-column:1/-1;"><strong>Needs:</strong> ${r.support_needed}</div>` : ""}
+                ${r.next_week_goal ? `<div style="grid-column:1/-1;"><strong>Goal:</strong> ${r.next_week_goal}</div>` : ""}
+              `}
+            </div>
+            ${hasComplaint ? `<div class="complaint-text"><strong>Complaint:</strong> ${r.complaint}</div>` : ""}
+            <button class="delete-btn" onclick="deleteReport('${isDaily ? "daily_reports" : "weekly_reports"}', '${r.id}')">Delete</button>
+          </div>`;
+      }).join("");
+    }
+
+    window.deleteReport = async function(tableName, id) {
+      if (!confirm("Permanently delete this report?")) return;
+      const { error } = await db.from(tableName).delete().eq("id", id);
+      if (error) alert("Failed: " + error.message);
+      else loadAllData();
+    };
+
+    function exportToExcel() {
+      let data = activeSubTab === "daily" ? dailyData : weeklyData;
+      if (data.length === 0) return alert("No data to export.");
+      let csvContent = "";
+      if (activeSubTab === "daily") {
+        csvContent = "Student Name,Email,Date,Courses,Hours Read,Questions Attempted,Confidence,Sleep Hours,Complaint\n";
+        data.forEach(r => csvContent += `"${r.student_name || ''}","${r.student_email || ''}","${r.date || ''}","${r.courses || ''}","${r.hours_read || 0}","${r.hours_past_questions || 0}","${r.confidence || 0}","${r.sleep_hours || 0}","${r.complaint || ''}"\n`);
+      } else {
+        csvContent = "Student Name,Email,Week Start,Rating,Total Hours,Strong Course,Weak Course,Challenge,Complaint\n";
+        data.forEach(r => csvContent += `"${r.student_name || ''}","${r.student_email || ''}","${r.week_start || ''}","${r.week_rating || 0}","${r.total_hours || 0}","${r.strong_course || ''}","${r.weak_course || ''}","${r.challenge || ''}","${r.complaint || ''}"\n`);
+      }
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `StudyTrack_${activeSubTab}.csv`; a.click();
+    }
+
+    async function loadStudents() {
+      const { data } = await db.from("students").select("*").order("created_at", { ascending: false });
+      const box = document.getElementById("studentList");
+      if (!data || data.length === 0) return box.innerHTML = "<p style='color:#888; text-align:center;'>No students registered yet.</p>";
+
+      box.innerHTML = data.map(s => `
+        <div class="student-card">
+          <img src="${s.profile_pic || 'https://via.placeholder.com/50?text=User'}" class="student-avatar" alt="Profile" />
+          <div style="flex:1;">
+            <h3 style="color:#2c2c7a; margin-bottom:4px;">${s.full_name || "Student"} ${s.role === 'leader' ? '<span style="color:#4446c0; font-size:0.8rem;">(Leader)</span>' : ''}</h3>
+            <p style="font-size:0.9rem; color:#555;"> ${s.email}</p>
+            <p style="font-size:0.8rem; color:#888;">Streak:  ${s.streak || 0} days</p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+            <span style="font-size:0.8rem; color:#999;">Joined: ${new Date(s.created_at).toLocaleDateString()}</span>
+            ${s.role !== 'admin' ? `
+              <button class="btn ${s.role === 'leader' ? 'btn-danger' : 'btn-primary'}" style="font-size:0.75rem; padding:4px 8px;" onclick="toggleRole('${s.email}', '${s.role || 'student'}')">
+                ${s.role === 'leader' ? 'Demote' : 'Promote'}
+              </button>
+            ` : '<span style="font-size:0.8rem; color:#4446c0; font-weight:bold;">(Admin)</span>'}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.toggleRole = async function(email, currentRole) {
+      const newRole = currentRole === "leader" ? "student" : "leader";
+      const { error } = await db.from("students").update({ role: newRole }).eq("email", email);
+      if (error) alert("Failed: " + error.message);
+      else loadStudents(); 
+    };
+
+    function exportEmails() {
+      db.from("students").select("full_name, email, role").then(({data}) => {
+        if (!data || data.length === 0) return alert("No students to export.");
+        let csv = "Name,Email,Role\n";
+        data.forEach(s => csv += `"${s.full_name || ''}","${s.email || ''}","${s.role || ''}"\n`);
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Student_Emails.csv`; a.click();
+      });
+    }
+
+    async function loadExams() {
+      const { data } = await db.from("exams").select("*").order("exam_date", { ascending: true });
+      const box = document.getElementById("examList");
+      if (!data || data.length === 0) return box.innerHTML = "<p style='color:#888; text-align:center;'>No exams scheduled.</p>";
+      box.innerHTML = data.map(e => `
+        <div class="exam-card">
+          <div><h3 style="color:#2c2c7a;">${e.course_code}</h3><p style="font-size:0.9rem; color:#555;"> ${e.exam_date}</p></div>
+          <button class="btn btn-danger" onclick="deleteExam('${e.id}')">Delete</button>
+        </div>
+      `).join("");
+    }
+
+    window.deleteExam = async function(id) {
+      if (!confirm("Are you sure you want to delete this exam?")) return;
+      const { error } = await db.from("exams").delete().eq("id", id);
+      if (error) alert("Database Error: " + error.message);
+      else loadExams(); 
+    };
+
+    async function loadMessages() {
+      const { data } = await db.from("private_messages").select("*").order("created_at", { ascending: false });
+      const box = document.getElementById("messageList");
+      if (!data || data.length === 0) return box.innerHTML = "<p style='color:#888; text-align:center;'>No messages yet.</p>";
+      
+      const currentInputs = document.querySelectorAll(".reply-row input");
+      if (currentInputs.length > 0 && document.activeElement.tagName === "INPUT") return;
+
+      box.innerHTML = data.map(m => `
+        <div class="msg-card">
+          <div class="msg-header"><span class="msg-name">${m.student_name || "Student"} (${m.student_email})</span></div>
+          <div class="msg-body">${m.message}</div>
+          ${m.reply ? `<div class="msg-reply"><strong>Your Reply:</strong> ${m.reply}</div>` : ""}
+          ${!m.reply ? `
+            <div class="reply-row">
+              <input type="text" id="reply_${m.id}" placeholder="Type your reply..." />
+              <button class="btn btn-primary" onclick="sendReply('${m.id}')">Send</button>
+            </div>
+          ` : ""}
+          <div style="text-align:right; margin-top:10px;">
+            <button class="btn btn-danger" onclick="deleteMessage('${m.id}')" style="font-size:0.75rem; padding:4px 8px;">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    
+    window.sendReply = async function(id) {
+      const reply = document.getElementById(`reply_${id}`).value.trim();
+      if (!reply) return;
+      await db.from("private_messages").update({ reply: reply }).eq("id", id);
+      loadMessages();
+    };
+    window.deleteMessage = async function(id) {
+      if (!confirm("Delete this message?")) return;
+      await db.from("private_messages").delete().eq("id", id);
+      loadMessages();
+    };
+
+    // --- FEEDBACK LOGIC ---
+    async function loadFeedback() {
+      const { data } = await db.from("feedback").select("*").order("created_at", { ascending: false });
+      const box = document.getElementById("feedbackList");
+      if (!data || data.length === 0) return box.innerHTML = "<p style='color:#888; text-align:center;'>No feedback yet.</p>";
+      box.innerHTML = data.map(f => `
+        <div class="feedback-card">
+          <div style="font-weight:bold; color:#f39c12; margin-bottom:6px;">${f.rating}</div>
+          <div style="font-size:0.95rem; color:#333;">${f.message}</div>
+          <div style="font-size:0.75rem; color:#888; margin-top:8px;">${new Date(f.created_at).toLocaleDateString()}</div>
+        </div>
+      `).join("");
+    }
+
+    // --- LOCK / UNLOCK ---
+    async function loadRoomStatus() {
+      const { data } = await db.from("news").select("content").eq("content", "SETTING:LOCKED").maybeSingle();
+      const statusText = document.getElementById("roomStatusText");
+      const btn = document.getElementById("toggleLockBtn");
+
+      if (data) {
+        statusText.innerHTML = "🔴 Locked (Read-only)"; statusText.style.color = "#c0392b";
+        btn.textContent = "Unlock Room"; btn.className = "btn btn-success";
+      } else {
+        statusText.innerHTML = "🟢 Unlocked (Open)"; statusText.style.color = "#1e8a4c";
+        btn.textContent = "Lock Room"; btn.className = "btn btn-danger";
+      }
+    }
+
+    async function toggleRoomLock() {
+      const { data } = await db.from("news").select("content").eq("content", "SETTING:LOCKED").maybeSingle();
+      if (data) {
+        await db.from("news").delete().eq("content", "SETTING:LOCKED");
+        alert("Study Room Unlocked!");
+      } else {
+        await db.from("news").insert({ content: "SETTING:LOCKED" });
+        alert("Study Room Locked!");
+      }
+      loadRoomStatus();
+    }
+  </script>
+</body>
+</html>

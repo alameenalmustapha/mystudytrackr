@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Study Room — StudyTrack</title>
+  <link rel="manifest" href="manifest.json">
+  <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('service-worker.js'); }</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, sans-serif; background: #f7f7fb; color: #1a1a2e; line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column; }
+    .wrap { flex: 1; max-width: 680px; margin: 0 auto; padding: 24px; width: 100%; display: flex; flex-direction: column; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .top h1 { font-size: 1.5rem; color: #2c2c7a; }
+    .logout-btn { background: none; border: none; color: #888; text-decoration: underline; cursor: pointer; font-size: 0.9rem; }
+    
+    .search-bar { width: 100%; padding: 10px 12px; border: 1px solid #ccd; border-radius: 8px; font-size: 0.9rem; margin-bottom: 16px; }
+    
+    .chat-feed { flex: 1; overflow-y: auto; margin-bottom: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .message { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); position: relative; }
+    .message.admin-msg { border-left: 4px solid #4446c0; background: #f3f4ff; }
+    .msg-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .msg-name { font-weight: 700; color: #2c2c7a; font-size: 0.9rem; }
+    .msg-name.admin-badge::after { content: " (Admin)"; color: #c0392b; font-size: 0.75rem; }
+    .msg-time { font-size: 0.75rem; color: #888; }
+    .msg-body { font-size: 0.95rem; color: #333; white-space: pre-wrap; word-wrap: break-word; padding-right: 40px; }
+    
+    .chat-image { max-width: 100%; border-radius: 8px; margin-top: 8px; display: block; cursor: pointer; max-height: 300px; object-fit: cover; }
+    .pdf-link { display: inline-block; margin-top: 8px; background: #fdecea; color: #c0392b; padding: 10px 14px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 0.9rem; border: 1px solid #f5c6cb; }
+    .pdf-link:hover { background: #c0392b; color: #fff; }
+    
+    audio { width: 100%; margin-top: 8px; border-radius: 8px; outline: none; }
+
+    .poll-box { margin-top: 10px; background: #f7f7fb; padding: 12px; border-radius: 8px; border: 1px solid #e3e3ea; }
+    .poll-title { font-weight: bold; font-size: 0.95rem; margin-bottom: 10px; color: #333; }
+    .poll-option { background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 10px; margin-bottom: 8px; cursor: pointer; transition: 0.2s; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+    .poll-option:hover { border-color: #4446c0; }
+    .poll-option.selected { border-color: #4446c0; background: #eef0ff; font-weight: bold; color: #4446c0; }
+    .poll-option .votes { font-size: 0.8rem; color: #888; font-weight: normal; }
+    .poll-footer { font-size: 0.75rem; color: #888; text-align: right; margin-top: 4px; }
+    
+    .delete-msg { position: absolute; right: 12px; bottom: 12px; background: #fdecea; color: #c0392b; border: none; padding: 4px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .delete-msg:hover { background: #c0392b; color: #fff; }
+    
+    .composer-area { background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); position: sticky; bottom: 24px; }
+    .composer { display: flex; gap: 8px; align-items: center; }
+    .composer input { flex: 1; padding: 12px; border: 1px solid #ccd; border-radius: 8px; font-size: 1rem; font-family: inherit; }
+    .composer input:focus { outline: none; border-color: #4446c0; }
+    
+    .btn-mic { background: #fdecea; color: #c0392b; border: none; width: 44px; height: 44px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; flex-shrink: 0; }
+    .btn-mic.recording { background: #c0392b; color: #fff; animation: pulse 1s infinite; }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+    
+    .btn-send { padding: 0 16px; height: 44px; background: #4446c0; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 1rem; flex-shrink: 0; }
+    
+    .admin-controls { display: flex; gap: 10px; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+    .admin-btn { border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+    .btn-poll { background: #eef0ff; color: #4446c0; }
+    .btn-clear { background: #fdecea; color: #c0392b; }
+    .attach-help { font-size: 0.75rem; color: #888; text-align: center; margin-top: 6px; }
+    .empty, .loading { text-align: center; color: #999; padding: 40px 20px; font-style: italic; }
+    
+    .locked-warning { background: #fdecea; color: #c0392b; padding: 16px; border-radius: 10px; text-align: center; font-weight: bold; border: 1px solid #f5c6cb; display: none; margin-top: 10px; }
+
+    .footer { text-align: center; padding: 20px; font-size: 0.85rem; color: #888; margin-top: auto; }
+    .footer a { color: #4446c0; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="top">
+      <h1>💬 The Study Room</h1>
+      <button class="logout-btn" id="logoutBtn">Log out</button>
+    </div>
+    <p class="subtitle" style="color:#777; font-size:0.9rem; margin-bottom: 16px;">Ask questions, share updates, or record a voice note.</p>
+
+    <input type="text" class="search-bar" id="searchBar" placeholder="🔍 Search messages..." oninput="loadChat()" />
+
+    <div class="chat-feed" id="chatFeed">
+      <div class="loading" id="loader">Loading messages...</div>
+    </div>
+
+    <div class="composer-area" id="composerArea">
+      <div class="admin-controls" id="adminControls" style="display:none;">
+        <button class="admin-btn btn-poll" id="createPollBtn"> Create Poll</button>
+        <button class="admin-btn btn-clear" id="clearChatBtn"> Clear Chat</button>
+      </div>
+      <form class="composer" id="chatForm">
+        <button type="button" class="btn-mic" id="anonBtn" title="Ask Anonymously" style="background:#eef0ff; color:#4446c0;">🕵️</button>
+        <button type="button" class="btn-mic" id="micBtn" title="Record Voice Note">🎤</button>
+        <input type="text" id="chatInput" placeholder="Type a message..." autocomplete="off" />
+        <button type="submit" class="btn-send" id="sendBtn">Send</button>
+      </form>
+      <p class="attach-help" id="helpText"> Paste an image/PDF link or click the mic to record.</p>
+    </div>
+
+    <div class="locked-warning" id="lockedWarning">
+       The Study Room is currently locked by the Admin. You cannot send messages right now.
+    </div>
+  </main>
+
+  <footer class="footer">Built by <a href="https://ibnwakeel.name.ng" target="_blank">Ibn Wakeel</a></footer>
+
+  <script>
+    const SUPABASE_URL = "https://adqhxlonnzmvkpahktco.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_sJvvDMC-9AYYbAwMQSxrCA_l8KicMNO";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const rawUser = localStorage.getItem("currentUser");
+    if (!rawUser) window.location.href = "login.html";
+    const user = rawUser ? JSON.parse(rawUser) : null;
+    const isAdmin = user && user.role === "admin";
+
+    if (isAdmin) document.getElementById("adminControls").style.display = "flex";
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.removeItem("currentUser");
+      window.location.href = "login.html";
+    });
+
+    // --- LOCK STATUS ---
+    async function checkRoomStatus() {
+      const { data } = await db.from("news").select("content").eq("content", "SETTING:LOCKED").maybeSingle();
+      const composer = document.getElementById("composerArea");
+      const warning = document.getElementById("lockedWarning");
+      if (data && !isAdmin) { composer.style.display = "none"; warning.style.display = "block"; }
+      else { composer.style.display = "block"; warning.style.display = "none"; }
+    }
+    checkRoomStatus();
+
+    // --- ANONYMITY ---
+    let isAnonymous = false;
+    const anonBtn = document.getElementById("anonBtn");
+    anonBtn.addEventListener("click", () => {
+      isAnonymous = !isAnonymous;
+      if (isAnonymous) {
+        anonBtn.style.background = "#4446c0"; anonBtn.style.color = "#fff";
+        document.getElementById("helpText").textContent = " Anonymous Mode ON: Your next message will be hidden.";
+      } else {
+        anonBtn.style.background = "#eef0ff"; anonBtn.style.color = "#4446c0";
+        document.getElementById("helpText").textContent = " Paste an image/PDF link or click the mic to record.";
+      }
+    });
+
+    // --- SEND MESSAGE ---
+    document.getElementById("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const btn = document.getElementById("sendBtn");
+      btn.disabled = true; btn.textContent = "...";
+
+      const { error } = await db.from("posts").insert({
+        author_name: isAnonymous ? "Anonymous Student" : (user.full_name || user.email),
+        author_email: isAnonymous ? "anonymous@hidden.com" : user.email,
+        author_role: user.role,
+        body: text
+      });
+
+      if (error) alert("Failed to send: " + error.message);
+      else { 
+        input.value = ""; 
+        if(isAnonymous) anonBtn.click(); 
+        loadChat(); 
+      }
+      btn.disabled = false; btn.textContent = "Send";
+    });
+
+    // --- AUDIO ---
+    let mediaRecorder, audioChunks = [], isRecording = false;
+    const micBtn = document.getElementById("micBtn");
+    const helpText = document.getElementById("helpText");
+
+    micBtn.addEventListener("click", async () => {
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = (event) => { audioChunks.push(event.data); };
+          mediaRecorder.onstop = async () => {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            const fileName = `voice_${Date.now()}_${user.email.split('@')[0]}.webm`;
+            helpText.textContent = "Uploading audio...";
+            const { data, error } = await db.storage.from('audio-notes').upload(fileName, audioBlob);
+            if (error) { alert("Upload failed: " + error.message); helpText.textContent = " Paste a link or record."; return; }
+            const { data: publicUrl } = db.storage.from('audio-notes').getPublicUrl(fileName);
+            await db.from("posts").insert({ author_name: user.full_name || user.email, author_email: user.email, author_role: user.role, body: `AUDIO:${publicUrl.publicUrl}` });
+            helpText.textContent = "💡 Paste a link or record.";
+            loadChat();
+          };
+          mediaRecorder.start(); isRecording = true; micBtn.classList.add("recording"); helpText.textContent = "🔴 Recording...";
+        } catch (err) { alert("Microphone denied."); }
+      } else {
+        mediaRecorder.stop(); mediaRecorder.stream.getTracks().forEach(track => track.stop());
+        isRecording = false; micBtn.classList.remove("recording");
+      }
+    });
+
+    // --- POLLS ---
+    document.getElementById("createPollBtn").addEventListener("click", async () => {
+      const question = prompt("Enter the poll question:"); if (!question) return;
+      const optionsInput = prompt("Enter options separated by commas:"); if (!optionsInput) return;
+      const options = optionsInput.split(",").map(o => o.trim()).filter(o => o);
+      if (options.length < 2) return alert("Need at least 2 options.");
+      await db.from("posts").insert({ author_name: "Admin", author_email: user.email, author_role: "admin", body: `POLL:${question}|${options.join("|")}`, poll_options: JSON.stringify(options), poll_votes: "{}" });
+      loadChat();
+    });
+
+    // --- CLEAR CHAT ---
+    document.getElementById("clearChatBtn").addEventListener("click", async () => {
+      if (!confirm("⚠️ Clear ENTIRE chat? Cannot be undone.")) return;
+      await db.from("posts").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+      loadChat();
+    });
+
+    // --- VOTE ---
+    window.vote = async function(postId, optionIndex) {
+      const { data: post } = await db.from("posts").select("poll_options, poll_votes").eq("id", postId).single();
+      let votes = JSON.parse(post.poll_votes || "{}");
+      for (let key in votes) { votes[key] = votes[key].filter(email => email !== user.email); }
+      const optionKey = optionIndex.toString();
+      if (!votes[optionKey]) votes[optionKey] = [];
+      votes[optionKey].push(user.email);
+      await db.from("posts").update({ poll_votes: JSON.stringify(votes) }).eq("id", postId);
+      loadChat();
+    };
+
+    // --- LOAD CHAT WITH SEARCH ---
+    async function loadChat() {
+      const feed = document.getElementById("chatFeed");
+      const searchTerm = document.getElementById("searchBar").value.toLowerCase();
+      const { data, error } = await db.from("posts").select("*").order("created_at", { ascending: false }).limit(100);
+
+      if (error) { feed.innerHTML = `<div class="empty">Error: ${error.message}</div>`; return; }
+      if (!data || data.length === 0) { feed.innerHTML = `<div class="empty">No messages yet.</div>`; return; }
+
+      let filtered = data;
+      if (searchTerm) {
+        filtered = data.filter(msg => msg.body.toLowerCase().includes(searchTerm) || (msg.author_name && msg.author_name.toLowerCase().includes(searchTerm)));
+        if (filtered.length === 0) { feed.innerHTML = `<div class="empty">No messages found matching "${searchTerm}".</div>`; return; }
+      }
+
+      feed.innerHTML = filtered.map(msg => {
+        const isAdminMsg = msg.author_role === "admin";
+        const canDelete = isAdmin || msg.author_email === user.email;
+        const deleteBtn = canDelete ? `<button class="delete-msg" onclick="deleteMsg('${msg.id}')">Delete</button>` : "";
+        let bodyHTML = "";
+
+        if (msg.poll_options && msg.poll_votes) {
+          const options = JSON.parse(msg.poll_options); const votes = JSON.parse(msg.poll_votes);
+          const totalVotes = Object.values(votes).reduce((a, b) => a + b.length, 0);
+          let pollHTML = `<div class="poll-box"><div class="poll-title">${escape(msg.body.replace("POLL:", "").split("|")[0])}</div>`;
+          options.forEach((opt, index) => {
+            const optVotes = votes[index.toString()] || [];
+            const hasVoted = optVotes.includes(user.email);
+            const percentage = totalVotes > 0 ? Math.round((optVotes.length / totalVotes) * 100) : 0;
+            pollHTML += `<div class="poll-option ${hasVoted ? 'selected' : ''}" onclick="vote('${msg.id}', ${index})"><span>${escape(opt)} ${hasVoted ? '✓' : ''}</span><span class="votes">${percentage}% (${optVotes.length})</span></div>`;
+          });
+          pollHTML += `<div class="poll-footer">${totalVotes} vote(s)</div></div>`;
+          bodyHTML = pollHTML;
+        } else if (msg.body.startsWith("AUDIO:")) {
+          bodyHTML = `<audio controls src="${msg.body.replace("AUDIO:", "")}"></audio>`;
+        } else {
+          bodyHTML = escape(msg.body);
+          if (bodyHTML.match(/\.(jpeg|jpg|gif|png)$/i)) bodyHTML = `<a href="${bodyHTML}" target="_blank"><img src="${bodyHTML}" class="chat-image" alt="Image" /></a>`;
+          else if (bodyHTML.match(/\.(pdf)$/i)) bodyHTML = `<a href="${bodyHTML}" target="_blank" class="pdf-link"> View PDF Document</a>`;
+        }
+
+        return `<div class="message ${isAdminMsg ? 'admin-msg' : ''}"><div class="msg-header"><span class="msg-name ${isAdminMsg ? 'admin-badge' : ''}">${escape(msg.author_name)}</span><span class="msg-time">${timeAgo(msg.created_at)}</span></div><div class="msg-body">${bodyHTML}</div>${deleteBtn}</div>`;
+      }).join("");
+    }
+
+    window.deleteMsg = async function(id) {
+      if (!confirm("Delete this message?")) return;
+      await db.from("posts").delete().eq("id", id); loadChat(); 
+    };
+
+    function timeAgo(iso) {
+      if (!iso) return ""; const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+      if (s < 60) return "just now"; if (s < 3600) return Math.floor(s / 60) + "m ago"; if (s < 86400) return Math.floor(s / 3600) + "h ago"; return Math.floor(s / 86400) + "d ago";
+    }
+    function escape(str) { if (!str) return ""; return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;"); }
+
+    if (user) { loadChat(); setInterval(loadChat, 5000); setInterval(checkRoomStatus, 10000); }
+  </script>
+</body>
+</html>

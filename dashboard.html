@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — StudyTrack</title>
+  <link rel="manifest" href="manifest.json">
+  <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('service-worker.js'); }</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, sans-serif; background: #f7f7fb; color: #1a1a2e; line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column; }
+    .dash { flex: 1; max-width: 640px; margin: 0 auto; padding: 24px; width: 100%; }
+    .dash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .user-info { display: flex; align-items: center; gap: 12px; }
+    .avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; background: #eef0ff; border: 2px solid #4446c0; cursor: pointer; }
+    .dash-header h1 { font-size: 1.3rem; color: #2c2c7a; }
+    .logout-btn { background: none; border: none; color: #888; text-decoration: underline; cursor: pointer; font-size: 0.9rem; }
+    
+    .install-banner { background: #1e8a4c; color: #fff; padding: 12px 18px; border-radius: 10px; display: none; justify-content: space-between; align-items: center; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(30, 138, 76, 0.3); }
+    .install-banner p { font-size: 0.9rem; font-weight: 500; }
+    .install-btn { background: #fff; color: #1e8a4c; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85rem; }
+
+    .streak-box { background: linear-gradient(90deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%); color: #c0392b; padding: 12px; border-radius: 10px; text-align: center; font-weight: bold; margin-bottom: 20px; display: none; }
+
+    .task-box { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 24px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); }
+    .task-box h3 { font-size: 1.1rem; color: #2c2c7a; margin-bottom: 12px; }
+    .task-input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .task-input-row input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-family: inherit; }
+    .task-input-row button { background: #4446c0; color: #fff; border: none; padding: 0 16px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .task-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eee; }
+    .task-item:last-child { border-bottom: none; }
+    .task-item input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; accent-color: #4446c0; }
+    .task-text { flex: 1; font-size: 0.95rem; }
+    .task-text.completed { text-decoration: line-through; color: #888; }
+    .task-delete { color: #c0392b; background: none; border: none; cursor: pointer; font-size: 1.2rem; }
+
+    .news-box { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 24px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); border-left: 4px solid #4446c0; }
+    .news-box h2 { font-size: 1.1rem; color: #2c2c7a; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .news-content { font-size: 0.95rem; color: #333; white-space: pre-wrap; }
+    .edit-news-btn { font-size: 0.8rem; background: #eef0ff; color: #4446c0; border: none; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+    .tile { display: block; background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); text-decoration: none; color: inherit; transition: 0.15s; }
+    .tile:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.09); }
+    .tile h2 { font-size: 1rem; margin-bottom: 4px; }
+    .tile p { font-size: 0.8rem; color: #666; }
+    .tile.full { grid-column: span 2; background: #1a1a2e; color: #fff; }
+    .tile.full p { color: #a0a0ff; }
+
+    .feature-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 20px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); }
+    .feature-card h3 { font-size: 1rem; color: #2c2c7a; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 6px; }
+    .exam-item { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px; }
+    .opp-item { font-size: 0.9rem; margin-bottom: 8px; }
+    .opp-item a { color: #4446c0; font-weight: bold; text-decoration: none; }
+
+    .ai-box { background: #1a1a2e; border-radius: 12px; padding: 18px; margin-bottom: 24px; color: #fff; }
+    .ai-box h3 { color: #a0a0ff; margin-bottom: 10px; font-size: 1rem; }
+    .ai-input-row { display: flex; gap: 8px; }
+    .ai-input-row input { flex: 1; padding: 10px; border-radius: 8px; border: none; font-family: inherit; }
+    .ai-input-row button { background: #4446c0; color: #fff; border: none; padding: 0 16px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .ai-response { margin-top: 12px; font-size: 0.9rem; background: rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; display: none; line-height: 1.4; white-space: pre-wrap;}
+
+    .modal-bg { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:1000; }
+    .modal-content { background:#fff; padding:24px; border-radius:12px; width:90%; max-width:400px; }
+    .modal-content input, .modal-content textarea { width:100%; padding:10px; border:1px solid #ccc; border-radius:8px; margin-bottom:10px; font-family:inherit; }
+
+    .msg-history-item { background: #f7f7fb; padding: 12px; border-radius: 8px; margin-bottom: 12px; border-left: 3px solid #4446c0; }
+    .msg-history-item .my-msg { font-weight: 500; color: #333; margin-bottom: 8px; }
+    .msg-history-item .admin-reply { background: #eef0ff; color: #4446c0; padding: 8px; border-radius: 6px; font-size: 0.9rem; }
+    .msg-history-item .pending { font-size: 0.85rem; color: #888; font-style: italic; }
+
+    .footer { text-align: center; padding: 20px; font-size: 0.85rem; color: #888; margin-top: auto; }
+    .footer a { color: #4446c0; text-decoration: none; font-weight: 600; }
+    .wa-float { position: fixed; width: 60px; height: 60px; bottom: 20px; right: 20px; background-color: #25D366; color: #FFF; border-radius: 50px; text-align: center; font-size: 30px; box-shadow: 2px 2px 3px #999; z-index: 100; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="dash" id="dashContent" style="display:none;">
+    
+    <div class="install-banner" id="installBanner">
+      <p>📱 Install StudyTrack on your phone!</p>
+      <button class="install-btn" id="installAppBtn">Install App</button>
+    </div>
+
+    <div class="dash-header">
+      <div class="user-info">
+        <img id="profilePic" class="avatar" src="https://via.placeholder.com/50?text=User" alt="Profile" title="Click to Edit Profile" />
+        <div>
+          <h1 id="welcome">Welcome</h1>
+          <p style="font-size:0.8rem; color:#777;" id="today"></p>
+        </div>
+      </div>
+      <button class="logout-btn" id="logoutBtn">Log out</button>
+    </div>
+
+    <div class="streak-box" id="streakBox"> You are on a <span id="streakCount">0</span>-day study streak!</div>
+
+    <!-- TO-DO LIST -->
+    <div class="task-box">
+      <h3> Today's To-Do List</h3>
+      <div class="task-input-row">
+        <input type="text" id="taskInput" placeholder="What do you want to study today?" />
+        <button id="addTaskBtn">Add</button>
+      </div>
+      <div id="taskList"></div>
+    </div>
+
+    <div class="news-box">
+      <h2> Admin News <button class="edit-news-btn" id="editNewsBtn" style="display:none;">Edit</button></h2>
+      <div class="news-content" id="newsText">Loading news...</div>
+      <div id="newsEditArea" style="display:none; margin-top:10px;">
+        <textarea id="newsInput" rows="3" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:8px;"></textarea>
+        <button id="saveNewsBtn" style="margin-top:8px; background:#4446c0; color:#fff; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-weight:bold;">Save News</button>
+      </div>
+    </div>
+
+    <div class="ai-box">
+      <h3> StudyTrack Bot</h3>
+      <div class="ai-input-row">
+        <input type="text" id="aiInput" placeholder="Ask for tips, motivation, timetable..." />
+        <button id="aiBtn">Ask</button>
+      </div>
+      <div class="ai-response" id="aiResponse"></div>
+    </div>
+
+    <div class="grid">
+      <a href="daily.html" class="tile"><h2> Daily Report</h2><p>Log your study hours</p></a>
+      <a href="weekly.html" class="tile"><h2> Weekly Report</h2><p>Reflect on your week</p></a>
+      <a href="studyroom.html" class="tile"><h2> Study Room</h2><p>Chat & share resources</p></a>
+      <a href="resources.html" class="tile"><h2> Past Questions</h2><p>Download materials</p></a>
+      <a href="focus.html" class="tile full"><h2> Start Focus Session</h2><p>25 minutes of deep work.</p></a>
+      
+      <button id="msgAdminBtn" class="tile" style="cursor:pointer; border:none; text-align:left; width:100%;">
+        <h2> Message Admin</h2><p>Send a private message</p>
+      </button>
+
+      <button id="myMessagesBtn" class="tile" style="cursor:pointer; border:none; text-align:left; width:100%;">
+        <h2> My Messages</h2><p>Check for replies</p>
+      </button>
+    </div>
+
+    <div class="feature-card">
+      <h3>Exam Timetable</h3>
+      <div id="examList"><p style="font-size:0.85rem; color:#888;">No exams scheduled yet.</p></div>
+    </div>
+
+    <div class="feature-card">
+      <h3> Scholarships & Opportunities</h3>
+      <div id="oppList"><p style="font-size:0.85rem; color:#888;">No opportunities posted yet.</p></div>
+    </div>
+
+    <div class="feature-card">
+      <h3> Quick GPA Calculator</h3>
+      <div id="gpaRows">
+        <div class="gpa-row" style="display:flex; gap:8px; margin-bottom:8px;">
+          <input type="text" class="gpa-code" placeholder="Course Code" style="flex:1.5; padding:8px; border:1px solid #ccc; border-radius:6px;" />
+          <input type="number" class="gpa-unit" placeholder="Units" oninput="calcGPA()" style="flex:0.8; padding:8px; border:1px solid #ccc; border-radius:6px;" />
+          <select class="gpa-grade" onchange="calcGPA()" style="flex:0.8; padding:8px; border:1px solid #ccc; border-radius:6px;"><option value="5">A</option><option value="4">B</option><option value="3">C</option><option value="2">D</option><option value="1">E</option><option value="0">F</option></select>
+          <button onclick="this.parentElement.remove(); calcGPA();" style="background:#fdecea; color:#c0392b; border:none; padding:0 12px; border-radius:6px; cursor:pointer; font-weight:bold;">X</button>
+        </div>
+      </div>
+      <button onclick="addGPARow()" style="background:#eef0ff; color:#4446c0; border:none; padding:8px; border-radius:6px; width:100%; font-weight:bold; cursor:pointer; margin-top:8px;">+ Add Course</button>
+      <div id="gpaResult" style="font-size:1.2rem; font-weight:bold; color:#4446c0; margin-top:10px; text-align:center;">GPA: 0.00</div>
+    </div>
+
+    <button id="downloadDataBtn" style="width:100%; background:#1e8a4c; color:#fff; border:none; padding:12px; border-radius:8px; font-weight:bold; cursor:pointer; margin-bottom:20px;">⬇️ Download My Study Data (Excel)</button>
+  </main>
+
+  <div class="loading" id="loading" style="min-height:100vh; display:flex; align-items:center; justify-content:center; color:#888;">Loading...</div>
+  <footer class="footer">Built by <a href="https://ibnwakeel.name.ng" target="_blank">Ibn Wakeel</a></footer>
+
+  <a href="https://wa.me/2349125164557" class="wa-float" target="_blank">
+    <svg width="35" height="35" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+  </a>
+
+  <script>
+    const SUPABASE_URL = "https://adqhxlonnzmvkpahktco.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_sJvvDMC-9AYYbAwMQSxrCA_l8KicMNO";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // PWA Install
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault(); deferredPrompt = e;
+      document.getElementById('installBanner').style.display = 'flex';
+    });
+    document.getElementById('installAppBtn').addEventListener('click', async () => {
+      if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; document.getElementById('installBanner').style.display = 'none'; }
+    });
+
+    const rawUser = localStorage.getItem("currentUser");
+    if (!rawUser) { window.location.href = "login.html"; } 
+    else {
+      const user = JSON.parse(rawUser);
+      const isAdmin = user.role === "admin";
+
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("dashContent").style.display = "block";
+      document.getElementById("welcome").textContent = "Hi, " + (user.full_name || "Student");
+      document.getElementById("today").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+
+      // --- TO-DO LIST LOGIC ---
+      async function loadTasks() {
+        const { data } = await db.from("tasks").select("*").eq("student_email", user.email).order("created_at", { ascending: true });
+        const list = document.getElementById("taskList");
+        if (!data || data.length === 0) { list.innerHTML = `<p style="font-size:0.85rem; color:#888;">No tasks for today. Add one above!</p>`; return; }
+        
+        list.innerHTML = data.map(t => `
+          <div class="task-item">
+            <input type="checkbox" ${t.is_completed ? 'checked' : ''} onchange="toggleTask('${t.id}', ${t.is_completed})" />
+            <span class="task-text ${t.is_completed ? 'completed' : ''}">${t.task_text}</span>
+            <button class="task-delete" onclick="deleteTask('${t.id}')">×</button>
+          </div>
+        `).join("");
+      }
+
+      window.toggleTask = async function(id, currentStatus) {
+        await db.from("tasks").update({ is_completed: !currentStatus }).eq("id", id);
+        loadTasks();
+      };
+
+      window.deleteTask = async function(id) {
+        await db.from("tasks").delete().eq("id", id);
+        loadTasks();
+      };
+
+      document.getElementById("addTaskBtn").addEventListener("click", async () => {
+        const input = document.getElementById("taskInput");
+        const text = input.value.trim();
+        if (!text) return;
+        const btn = document.getElementById("addTaskBtn");
+        btn.disabled = true; btn.textContent = "...";
+        await db.from("tasks").insert({ student_email: user.email, task_text: text });
+        input.value = "";
+        btn.disabled = false; btn.textContent = "Add";
+        loadTasks();
+      });
+
+      document.getElementById("taskInput").addEventListener("keypress", (e) => {
+        if (e.key === "Enter") document.getElementById("addTaskBtn").click();
+      });
+
+      loadTasks();
+
+      // --- STUDYTRACK BOT LOGIC ---
+      document.getElementById("aiBtn").addEventListener("click", () => {
+        const query = document.getElementById("aiInput").value.toLowerCase().trim();
+        if (!query) return;
+        
+        const resBox = document.getElementById("aiResponse");
+        resBox.style.display = "block";
+        resBox.textContent = "Typing...";
+
+        setTimeout(() => {
+          let response = "";
+          
+          if (query.includes("hi") || query.includes("hello")) {
+            response = "Hello! I am StudyTrack Bot. 🎓 How can I help you today? You can ask me for a study timetable, motivation, or a quick tip.";
+          } else if (query.includes("timetable") || query.includes("schedule")) {
+            response = " Here is a balanced timetable:\n\n• Morning (6-8 AM): Hardest subject (e.g., Math/Physics)\n• Afternoon (2-4 PM): Reading and note-taking\n• Evening (7-9 PM): Past questions practice\n• Before bed: 15 mins revision.";
+          } else if (query.includes("motivate") || query.includes("tired")) {
+            response = " Don't give up! Every hour you study now is a step closer to your dream. Think about your future self 5 years from now—they are thanking you for the work you do today. Go drink water and get back to it!";
+          } else if (query.includes("how to study") || query.includes("tip")) {
+            response = " Study Tip: Use the **Pomodoro Technique**. Study for 25 minutes (use the Focus button in this app), then rest for 5 minutes. Also, always try to solve past questions after reading. Reading alone is not enough.";
+          } else if (query.includes("streak")) {
+            response = " To check your streak, look at the top of your dashboard. If it's not there, it means you haven't logged a Daily Report recently. Go to 'Daily Report' and submit one today to start a new streak!";
+          } else if (query.includes("exam")) {
+            response = " Check the 'Exam Timetable' section on your dashboard. If you don't see your exams, ask the Admin to add them.";
+          } else if (query.includes("past question")) {
+            response = " Go to the 'Past Questions' section. If the Admin hasn't uploaded your course yet, send a message to the Admin using the 'Message Admin' button.";
+          } else if (query.includes("help") || query.includes("what can you do")) {
+            response = "I can help you with:\n• 'Give me a timetable'\n• 'Motivate me'\n• 'Study tips'\n• 'How to check my streak'\n\nFor personal issues, please click 'Message Admin'.";
+          } else {
+            response = "I'm still learning! I don't understand that question yet. Try asking for 'study tips', 'motivation', or 'timetable'. If you need real help with a course, click 'Message Admin'.";
+          }
+
+          resBox.textContent = response;
+        }, 800);
+      });
+
+      // --- REST OF THE DASHBOARD LOGIC ---
+      db.from("students").select("profile_pic, streak, parent_email").eq("email", user.email).single().then(({data}) => {
+        if (data) {
+          if (data.profile_pic) document.getElementById("profilePic").src = data.profile_pic;
+          if (data.streak > 0) { document.getElementById("streakBox").style.display = "block"; document.getElementById("streakCount").textContent = data.streak; }
+        }
+      });
+
+      db.from("news").select("content").order("created_at", { ascending: false }).limit(1).maybeSingle().then(({data}) => {
+        if (data && data.content && !data.content.startsWith("RESOURCE:")) document.getElementById("newsText").textContent = data.content;
+        else document.getElementById("newsText").textContent = "No news posted yet.";
+      });
+
+      db.from("exams").select("*").order("exam_date", { ascending: true }).then(({data}) => {
+        if (data && data.length > 0) {
+          document.getElementById("examList").innerHTML = data.map(e => {
+            const daysLeft = Math.ceil((new Date(e.exam_date) - new Date()) / (1000 * 60 * 60 * 24));
+            const color = daysLeft <= 7 ? "color:#c0392b; font-weight:bold;" : "color:#4446c0;";
+            return `<div class="exam-item"><span>${e.course_code}</span> <span style="${color}">${e.exam_date} (${daysLeft} days left)</span></div>`;
+          }).join("");
+        }
+      });
+
+      db.from("opportunities").select("*").order("created_at", { ascending: false }).limit(3).then(({data}) => {
+        if (data && data.length > 0) {
+          document.getElementById("oppList").innerHTML = data.map(o => `
+            <div class="opp-item"><strong>${o.title}</strong><br/><span style="font-size:0.8rem; color:#666;">${o.description}</span><br/><a href="${o.link}" target="_blank">Apply Here →</a></div>
+          `).join("");
+        }
+      });
+
+      // Admin Edit News
+      if (isAdmin) document.getElementById("editNewsBtn").style.display = "inline-block";
+      document.getElementById("editNewsBtn").addEventListener("click", () => {
+        document.getElementById("newsText").style.display = "none";
+        document.getElementById("newsEditArea").style.display = "block";
+        document.getElementById("newsInput").value = document.getElementById("newsText").textContent;
+        document.getElementById("editNewsBtn").style.display = "none";
+      });
+      document.getElementById("saveNewsBtn").addEventListener("click", async () => {
+        const newText = document.getElementById("newsInput").value.trim();
+        if (!newText) return;
+        await db.from("news").delete().neq("id", "00000000-0000-0000-0000-000000000000").like("content", "RESOURCE:%");
+        await db.from("news").insert({ content: newText });
+        document.getElementById("newsText").textContent = newText;
+        document.getElementById("newsEditArea").style.display = "none";
+        document.getElementById("newsText").style.display = "block";
+        document.getElementById("editNewsBtn").style.display = "inline-block";
+      });
+
+      // Downloads
+      document.getElementById("downloadDataBtn").addEventListener("click", async () => {
+        const { data } = await db.from("daily_reports").select("*").eq("student_email", user.email);
+        if (!data || data.length === 0) return alert("You have no data to download yet.");
+        let csv = "Date,Courses,Hours Read,Questions Attempted,Complaint\n";
+        data.forEach(r => { csv += `"${r.date}","${r.courses}","${r.hours_read}","${r.hours_past_questions}","${r.complaint || ''}"\n`; });
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "My_Study_Data.csv"; a.click();
+      });
+
+      // Profile Modal
+      document.getElementById("profilePic").addEventListener("click", async () => {
+        const { data: profile } = await db.from("students").select("parent_email").eq("email", user.email).single();
+        const modal = document.createElement("div"); modal.className = "modal-bg";
+        modal.innerHTML = `
+          <div class="modal-content">
+            <h3 style="color:#2c2c7a; margin-bottom:8px;">Edit Profile</h3>
+            <label style="font-size:0.85rem; font-weight:bold; color:#444;">Profile Picture Link</label>
+            <input type="text" id="picUrlInput" placeholder="https://..." value="${profile?.profile_pic || ''}" style="margin-bottom:12px;" />
+            <label style="font-size:0.85rem; font-weight:bold; color:#444;">Parent/Guardian Email (Optional)</label>
+            <input type="email" id="parentEmailInput" placeholder="parent@example.com" value="${profile?.parent_email || ''}" />
+            <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+              <button id="cancelPicBtn" style="padding:8px 14px; border:none; border-radius:6px; background:#eee; cursor:pointer;">Cancel</button>
+              <button id="savePicBtn" style="padding:8px 14px; border:none; border-radius:6px; background:#4446c0; color:#fff; cursor:pointer;">Save</button>
+            </div>
+          </div>`;
+        document.body.appendChild(modal);
+        document.getElementById("cancelPicBtn").onclick = () => modal.remove();
+        document.getElementById("savePicBtn").onclick = async () => {
+          const url = document.getElementById("picUrlInput").value.trim();
+          const parentEmail = document.getElementById("parentEmailInput").value.trim();
+          const updates = {};
+          if (url) updates.profile_pic = url;
+          if (parentEmail) updates.parent_email = parentEmail;
+          await db.from("students").update(updates).eq("email", user.email);
+          if (url) document.getElementById("profilePic").src = url;
+          modal.remove();
+        };
+      });
+
+      // Message Admin
+      document.getElementById("msgAdminBtn").addEventListener("click", () => {
+        const modal = document.createElement("div"); modal.className = "modal-bg";
+        modal.innerHTML = `
+          <div class="modal-content">
+            <h3 style="color:#2c2c7a; margin-bottom:8px;">Send Private Message</h3>
+            <textarea id="msgText" rows="4" placeholder="Type your message here..."></textarea>
+            <div style="display:flex; gap:10px; justify-content:flex-end;">
+              <button id="cancelMsgBtn" style="padding:8px 14px; border:none; border-radius:6px; background:#eee; cursor:pointer;">Cancel</button>
+              <button id="sendMsgBtn" style="padding:8px 14px; border:none; border-radius:6px; background:#4446c0; color:#fff; cursor:pointer;">Send</button>
+            </div>
+          </div>`;
+        document.body.appendChild(modal);
+        document.getElementById("cancelMsgBtn").onclick = () => modal.remove();
+        document.getElementById("sendMsgBtn").onclick = async () => {
+          const msg = document.getElementById("msgText").value.trim();
+          if (!msg) return alert("Please type a message first.");
+          document.getElementById("sendMsgBtn").textContent = "Sending...";
+          const { error } = await db.from("private_messages").insert({ student_email: user.email, student_name: user.full_name || user.email, message: msg });
+          if (error) { alert("Error: " + error.message); document.getElementById("sendMsgBtn").textContent = "Send"; }
+          else { alert("Message sent successfully!"); modal.remove(); }
+        };
+      });
+
+      // My Messages
+      document.getElementById("myMessagesBtn").addEventListener("click", async () => {
+        const modal = document.createElement("div"); modal.className = "modal-bg";
+        modal.innerHTML = `<div class="modal-content"><p style="text-align:center;">Loading...</p></div>`;
+        document.body.appendChild(modal);
+        const { data, error } = await db.from("private_messages").select("*").eq("student_email", user.email).order("created_at", { ascending: false });
+        
+        if (error || !data || data.length === 0) {
+          modal.innerHTML = `<div class="modal-content"><h3 style="color:#2c2c7a; margin-bottom:8px;">My Messages</h3><p style="font-size:0.9rem; color:#666;">No messages sent yet.</p><div style="text-align:right; margin-top:16px;"><button onclick="this.closest('.modal-bg').remove()" style="padding:8px 14px; border:none; border-radius:6px; background:#4446c0; color:#fff; cursor:pointer;">Close</button></div></div>`;
+          return;
+        }
+        const historyHTML = data.map(m => `
+          <div class="msg-history-item">
+            <div class="my-msg">You: ${m.message}</div>
+            ${m.reply ? `<div class="admin-reply"><strong>Admin:</strong> ${m.reply}</div>` : `<div class="pending">Awaiting reply...</div>`}
+          </div>`).join("");
+        modal.innerHTML = `<div class="modal-content" style="max-height: 80vh; overflow-y: auto;"><h3 style="color:#2c2c7a; margin-bottom:14px;">📥 My Messages</h3>${historyHTML}<div style="text-align:right; margin-top:16px; position:sticky; bottom:0; background:#fff; padding-top:10px;"><button onclick="this.closest('.modal-bg').remove()" style="padding:8px 14px; border:none; border-radius:6px; background:#4446c0; color:#fff; cursor:pointer;">Close</button></div></div>`;
+      });
+    }
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.removeItem("currentUser");
+      window.location.href = "login.html";
+    });
+
+    // GPA Logic
+    function addGPARow() {
+      const div = document.createElement("div"); div.className = "gpa-row"; div.style = "display:flex; gap:8px; margin-bottom:8px;";
+      div.innerHTML = `
+        <input type="text" class="gpa-code" placeholder="Course Code" style="flex:1.5; padding:8px; border:1px solid #ccc; border-radius:6px;" />
+        <input type="number" class="gpa-unit" placeholder="Units" oninput="calcGPA()" style="flex:0.8; padding:8px; border:1px solid #ccc; border-radius:6px;" />
+        <select class="gpa-grade" onchange="calcGPA()" style="flex:0.8; padding:8px; border:1px solid #ccc; border-radius:6px;"><option value="5">A</option><option value="4">B</option><option value="3">C</option><option value="2">D</option><option value="1">E</option><option value="0">F</option></select>
+        <button onclick="this.parentElement.remove(); calcGPA();" style="background:#fdecea; color:#c0392b; border:none; padding:0 12px; border-radius:6px; cursor:pointer; font-weight:bold;">X</button>`;
+      document.getElementById("gpaRows").appendChild(div);
+    }
+
+    function calcGPA() {
+      const grades = document.querySelectorAll(".gpa-grade"); const units = document.querySelectorAll(".gpa-unit");
+      let totalPoints = 0, totalUnits = 0;
+      for(let i=0; i<grades.length; i++) {
+        const grade = parseFloat(grades[i].value); const unit = parseFloat(units[i].value);
+        if(!isNaN(unit) && unit > 0) { totalPoints += (grade * unit); totalUnits += unit; }
+      }
+      document.getElementById("gpaResult").textContent = "GPA: " + (totalUnits > 0 ? (totalPoints / totalUnits).toFixed(2) : "0.00");
+    }
+  </script>
+</body>
+</html>

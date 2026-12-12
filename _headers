@@ -1,0 +1,11 @@
+/dashboard
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/dashboard.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/service-worker.js
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/login.html
+  Cache-Control: no-cache, no-store, must-revalidate

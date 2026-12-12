@@ -1,0 +1,14 @@
+{
+  "rewrites": [
+    { "source": "/dashboard", "destination": "/dashboard.html" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/studyroom", "destination": "/studyroom.html" },
+    { "source": "/daily", "destination": "/daily.html" },
+    { "source": "/weekly", "destination": "/weekly.html" },
+    { "source": "/focus", "destination": "/focus.html" },
+    { "source": "/resources", "destination": "/resources.html" },
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/signup", "destination": "/signup.html" },
+    { "source": "/forgot", "destination": "/forgot.html" }
+  ]
+}
