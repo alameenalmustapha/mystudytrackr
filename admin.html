@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Panel — StudyTrack</title>
+  <title>Admin Panel - StudyTrack</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -70,7 +69,6 @@
     .status-row { display: flex; align-items: center; justify-content: space-between; margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee; }
     .status-text { font-weight: bold; font-size: 1.1rem; }
 
-    /* Scholarship Form CSS */
     .form-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
     .form-row input, .form-row textarea { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-family: inherit; min-width: 200px; }
     .form-row textarea { min-height: 80px; }
@@ -84,21 +82,20 @@
 <body>
   <main class="wrap" id="adminContent" style="display:none;">
     <div class="top">
-      <h1>🛠 Admin Panel</h1>
+      <h1>Admin Panel</h1>
       <button class="logout-btn" id="logoutBtn">Log out</button>
     </div>
 
     <div class="tabs">
       <button class="tab active" id="tabReports">Reports</button>
-      <button class="tab" id="tabStudents"> Directory</button>
-      <button class="tab" id="tabExams">⏳ Exams</button>
-      <button class="tab" id="tabMessages">✉ Messages</button>
+      <button class="tab" id="tabStudents">Directory</button>
+      <button class="tab" id="tabExams">Exams</button>
+      <button class="tab" id="tabMessages">Messages</button>
       <button class="tab" id="tabScholarships">Scholarships</button>
       <button class="tab" id="tabFeedback">Feedback</button>
-      <button class="tab" id="tabSettings">⚙️ Settings</button>
+      <button class="tab" id="tabSettings">Settings</button>
     </div>
 
-    <!-- REPORTS TAB -->
     <div id="sectionReports">
       <div class="analytics">
         <div class="stat-box"><div class="num" id="statAvgHrs">0h</div><div class="label">Avg Hours Today</div></div>
@@ -110,22 +107,20 @@
         <button class="tab" id="subTabWeekly" style="padding: 6px 12px; border-radius:6px; background:none; color:#777; border:none; font-weight:bold; cursor:pointer;">Weekly</button>
       </div>
       <div class="controls">
-        <button class="btn btn-success" id="exportBtn">⬇ Export to Excel</button>
+        <button class="btn btn-success" id="exportBtn">Export to Excel</button>
         <div class="search-row">
-          <input type="text" id="searchInput" placeholder="Search by student name or email…" />
-          <button class="filter-toggle" id="filterBtn"> Complaints</button>
+          <input type="text" id="searchInput" placeholder="Search by student name or email..." />
+          <button class="filter-toggle" id="filterBtn">Complaints Only</button>
         </div>
       </div>
-      <div id="listBox"><div class="loading">Loading reports…</div></div>
+      <div id="listBox"><div class="loading">Loading reports...</div></div>
     </div>
 
-    <!-- STUDENTS TAB -->
     <div id="sectionStudents" style="display:none;">
-      <div class="controls"><button class="btn btn-success" id="exportEmailsBtn">⬇ Export All Emails (Excel)</button></div>
+      <div class="controls"><button class="btn btn-success" id="exportEmailsBtn">Export All Emails (Excel)</button></div>
       <div id="studentList"></div>
     </div>
 
-    <!-- EXAMS TAB -->
     <div id="sectionExams" style="display:none;">
       <div style="background:#fff; padding:16px; border-radius:12px; box-shadow:0 3px 12px rgba(0,0,0,0.05); margin-bottom:20px; display:flex; gap:10px; flex-wrap:wrap;">
         <input type="text" id="examCourse" placeholder="Course Code (e.g. CHE 101)" style="flex:1; padding:10px; border:1px solid #ccc; border-radius:6px;" />
@@ -135,12 +130,10 @@
       <div id="examList"></div>
     </div>
 
-    <!-- MESSAGES TAB -->
     <div id="sectionMessages" style="display:none;">
       <div id="messageList"></div>
     </div>
 
-    <!-- SCHOLARSHIPS TAB -->
     <div id="sectionScholarships" style="display:none;">
       <div style="background:#fff; padding:16px; border-radius:12px; box-shadow:0 3px 12px rgba(0,0,0,0.05); margin-bottom:20px;">
         <h3 style="color:#2c2c7a; margin-bottom:10px;">Add New Scholarship</h3>
@@ -148,28 +141,27 @@
           <input type="text" id="schTitle" placeholder="Title (e.g. NNPC Scholarship 2026)" />
         </div>
         <div class="form-row">
-          <textarea id="schDesc" placeholder="Description (e.g. For 200L Engineering students. Worth ₦500,000.)"></textarea>
+          <textarea id="schDesc" placeholder="Description (e.g. For 200L Engineering students. Worth N500,000.)"></textarea>
         </div>
         <div class="form-row">
           <input type="url" id="schLink" placeholder="Apply Link (https://...)" />
         </div>
         <button class="btn btn-primary" id="addScholarshipBtn">Add Scholarship</button>
+        <p id="schStatus" style="font-size:0.85rem; margin-top:8px; font-weight:bold;"></p>
       </div>
       <div id="scholarshipList"></div>
     </div>
 
-    <!-- FEEDBACK TAB -->
     <div id="sectionFeedback" style="display:none;">
       <div id="feedbackList"></div>
     </div>
 
-    <!-- SETTINGS TAB -->
     <div id="sectionSettings" style="display:none;">
       <div class="settings-card">
         <h3 style="color:#2c2c7a; margin-bottom:6px;">Study Room Status</h3>
         <p style="font-size:0.9rem; color:#555;">Lock the room to stop students from sending messages.</p>
         <div class="status-row">
-          <span id="roomStatusText" class="status-text" style="color:#1e8a4c;">🟢 Unlocked (Open)</span>
+          <span id="roomStatusText" class="status-text" style="color:#1e8a4c;">Unlocked (Open)</span>
           <button id="toggleLockBtn" class="btn btn-danger">Lock Room</button>
         </div>
       </div>
@@ -177,7 +169,7 @@
 
   </main>
 
-  <footer class="footer">Built by <a href="https://ibnwakee.name.ng" target="_blank">Ibn Wakeel</a></footer>
+  <footer class="footer">Built by <a href="https://ibnwakeel.name.ng" target="_blank">Ibn Wakeel</a></footer>
 
   <script>
     const SUPABASE_URL = "https://adqhxlonnzmvkpahktco.supabase.co";
@@ -189,7 +181,7 @@
     const user = rawUser ? JSON.parse(rawUser) : null;
 
     if (user && user.role !== "admin") {
-      document.body.innerHTML = `<main class="denied"><h2>Access denied</h2><p>Admins only.</p><a href="dashboard.html">← Back to dashboard</a></main>`;
+      document.body.innerHTML = `<main class="denied"><h2>Access denied</h2><p>Admins only.</p><a href="dashboard.html">Back to dashboard</a></main>`;
     } else if (user) {
       document.getElementById("adminContent").style.display = "block";
       startAdmin();
@@ -236,24 +228,36 @@
         loadExams();
       });
 
-      // Add Scholarship
       document.getElementById("addScholarshipBtn").addEventListener("click", async () => {
         const title = document.getElementById("schTitle").value.trim();
         const desc = document.getElementById("schDesc").value.trim();
         const link = document.getElementById("schLink").value.trim();
+        const status = document.getElementById("schStatus");
         
         if (!title || !desc || !link) return alert("Please fill all fields.");
 
         const btn = document.getElementById("addScholarshipBtn");
         btn.textContent = "Adding..."; btn.disabled = true;
+        status.style.color = "#4446c0";
+        status.textContent = "Saving to database...";
 
-        await db.from("opportunities").insert({ title, description: desc, link });
+        const { error } = await db.from("opportunities").insert({ title, description: desc, link });
         
+        if (error) {
+          status.style.color = "#c0392b";
+          status.textContent = "Error: " + error.message;
+          btn.textContent = "Add Scholarship"; btn.disabled = false;
+          return;
+        }
+        
+        status.style.color = "#1e8a4c";
+        status.textContent = "Scholarship added successfully!";
         document.getElementById("schTitle").value = "";
         document.getElementById("schDesc").value = "";
         document.getElementById("schLink").value = "";
         
         btn.textContent = "Add Scholarship"; btn.disabled = false;
+        setTimeout(() => { status.textContent = ""; }, 3000);
         loadScholarships();
       });
 
@@ -328,23 +332,23 @@
               <div>
                 <div class="report-name">${r.student_name || "Student"}</div>
                 <div class="report-email">${r.student_email || ""}</div>
-                <div class="report-date">📅 ${isDaily ? r.date : "Week of " + r.week_start}</div>
+                <div class="report-date">${isDaily ? r.date : "Week of " + r.week_start}</div>
               </div>
-              ${hasComplaint ? '<span class="badge-complaint"> Complaint</span>' : ""}
+              ${hasComplaint ? '<span class="badge-complaint">Complaint</span>' : ""}
             </div>
             <div class="report-grid">
               ${isDaily ? `
                 <div><strong>Hours:</strong> ${r.hours_read || 0}h</div>
                 <div><strong>Past Q:</strong> ${r.hours_past_questions || 0}</div>
-                <div><strong>Confidence:</strong> ${r.confidence || "—"}/10</div>
+                <div><strong>Confidence:</strong> ${r.confidence || "-"}/10</div>
                 <div><strong>Sleep:</strong> ${r.sleep_hours || 0}h</div>
-                <div style="grid-column: 1 / -1;"><strong>Courses:</strong> ${r.courses || "—"}</div>
+                <div style="grid-column: 1 / -1;"><strong>Courses:</strong> ${r.courses || "-"}</div>
                 ${r.topics ? `<div style="grid-column:1/-1;"><strong>Details:</strong> ${r.topics}</div>` : ""}
               ` : `
-                <div><strong>Rating:</strong> ${r.week_rating || "—"}/10</div>
+                <div><strong>Rating:</strong> ${r.week_rating || "-"}/10</div>
                 <div><strong>Total hrs:</strong> ${(r.total_hours || 0).toFixed(1)}h</div>
-                <div><strong>Strong:</strong> ${r.strong_course || "—"}</div>
-                <div><strong>Weak:</strong> ${r.weak_course || "—"}</div>
+                <div><strong>Strong:</strong> ${r.strong_course || "-"}</div>
+                <div><strong>Weak:</strong> ${r.weak_course || "-"}</div>
                 ${r.challenge ? `<div style="grid-column:1/-1;"><strong>Challenge:</strong> ${r.challenge}</div>` : ""}
                 ${r.support_needed ? `<div style="grid-column:1/-1;"><strong>Needs:</strong> ${r.support_needed}</div>` : ""}
                 ${r.next_week_goal ? `<div style="grid-column:1/-1;"><strong>Goal:</strong> ${r.next_week_goal}</div>` : ""}
@@ -388,8 +392,8 @@
           <img src="${s.profile_pic || 'https://via.placeholder.com/50?text=User'}" class="student-avatar" alt="Profile" />
           <div style="flex:1;">
             <h3 style="color:#2c2c7a; margin-bottom:4px;">${s.full_name || "Student"} ${s.role === 'leader' ? '<span style="color:#4446c0; font-size:0.8rem;">(Leader)</span>' : ''}</h3>
-            <p style="font-size:0.9rem; color:#555;"> ${s.email}</p>
-            <p style="font-size:0.8rem; color:#888;">Streak:  ${s.streak || 0} days</p>
+            <p style="font-size:0.9rem; color:#555;">Email: ${s.email}</p>
+            <p style="font-size:0.8rem; color:#888;">Streak: ${s.streak || 0} days</p>
           </div>
           <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
             <span style="font-size:0.8rem; color:#999;">Joined: ${new Date(s.created_at).toLocaleDateString()}</span>
@@ -397,7 +401,7 @@
               <button class="btn ${s.role === 'leader' ? 'btn-danger' : 'btn-primary'}" style="font-size:0.75rem; padding:4px 8px;" onclick="toggleRole('${s.email}', '${s.role || 'student'}')">
                 ${s.role === 'leader' ? 'Demote' : 'Promote'}
               </button>
-            ` : '<span style="font-size:0.8rem; color:#4446c0; font-weight:bold;">(Admin)</span>'}
+            ` : '<span style="font-size:0.8rem; color:#4446c0; font-weight:bold;">Admin</span>'}
           </div>
         </div>
       `).join("");
@@ -426,7 +430,7 @@
       if (!data || data.length === 0) return box.innerHTML = "<p style='color:#888; text-align:center;'>No exams scheduled.</p>";
       box.innerHTML = data.map(e => `
         <div class="exam-card">
-          <div><h3 style="color:#2c2c7a;">${e.course_code}</h3><p style="font-size:0.9rem; color:#555;"> ${e.exam_date}</p></div>
+          <div><h3 style="color:#2c2c7a;">${e.course_code}</h3><p style="font-size:0.9rem; color:#555;">${e.exam_date}</p></div>
           <button class="btn btn-danger" onclick="deleteExam('${e.id}')">Delete</button>
         </div>
       `).join("");
@@ -439,7 +443,6 @@
       else loadExams(); 
     };
 
-    // --- SCHOLARSHIPS ---
     async function loadScholarships() {
       const { data } = await db.from("opportunities").select("*").order("created_at", { ascending: false });
       const box = document.getElementById("scholarshipList");
@@ -450,7 +453,7 @@
           <div>
             <h3 style="color:#2c2c7a; margin-bottom:4px;">${s.title}</h3>
             <p style="font-size:0.9rem; color:#555; margin-bottom:8px;">${s.description}</p>
-            <a href="${s.link}" target="_blank" style="color:#4446c0; font-weight:bold; font-size:0.85rem;">Apply Link →</a>
+            <a href="${s.link}" target="_blank" style="color:#4446c0; font-weight:bold; font-size:0.85rem;">Apply Link</a>
           </div>
           <button class="delete-btn" onclick="deleteScholarship('${s.id}')">Delete</button>
         </div>
@@ -502,7 +505,6 @@
       loadMessages();
     };
 
-    // --- FEEDBACK ---
     async function loadFeedback() {
       const { data } = await db.from("feedback").select("*").order("created_at", { ascending: false });
       const box = document.getElementById("feedbackList");
@@ -516,17 +518,16 @@
       `).join("");
     }
 
-    // --- LOCK / UNLOCK ---
     async function loadRoomStatus() {
       const { data } = await db.from("news").select("content").eq("content", "SETTING:LOCKED").maybeSingle();
       const statusText = document.getElementById("roomStatusText");
       const btn = document.getElementById("toggleLockBtn");
 
       if (data) {
-        statusText.innerHTML = "🔴 Locked (Read-only)"; statusText.style.color = "#c0392b";
+        statusText.innerHTML = "Locked (Read-only)"; statusText.style.color = "#c0392b";
         btn.textContent = "Unlock Room"; btn.className = "btn btn-success";
       } else {
-        statusText.innerHTML = "🟢 Unlocked (Open)"; statusText.style.color = "#1e8a4c";
+        statusText.innerHTML = "Unlocked (Open)"; statusText.style.color = "#1e8a4c";
         btn.textContent = "Lock Room"; btn.className = "btn btn-danger";
       }
     }
