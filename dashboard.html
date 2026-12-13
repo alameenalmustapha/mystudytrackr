@@ -21,6 +21,19 @@
     .install-banner p { font-size: 0.9rem; font-weight: 500; }
     .install-btn { background: #fff; color: #1e8a4c; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85rem; }
 
+    /* Animated Welcome Banner */
+    .welcome-banner { background: linear-gradient(135deg, #1a1a2e 0%, #4446c0 100%); color: #fff; padding: 20px; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 4px 15px rgba(68, 70, 192, 0.3); overflow: hidden; }
+    .welcome-banner h2 { font-size: 1.2rem; margin-bottom: 8px; color: #a0a0ff; }
+    
+    .marquee-container { width: 100%; overflow: hidden; white-space: nowrap; }
+    .marquee-text { display: inline-block; padding-left: 100%; animation: marquee 15s linear infinite; font-size: 0.95rem; color: #eef0ff; }
+    .marquee-text span { color: #a0a0ff; font-style: italic; margin-left: 10px; }
+    
+    @keyframes marquee {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(-100%, 0); }
+    }
+
     .streak-box { background: linear-gradient(90deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%); color: #c0392b; padding: 12px; border-radius: 10px; text-align: center; font-weight: bold; margin-bottom: 20px; display: none; }
 
     .task-box { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 24px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); }
@@ -35,7 +48,8 @@
     .task-text.completed { text-decoration: line-through; color: #888; }
     .task-delete { color: #c0392b; background: none; border: none; cursor: pointer; font-size: 1.2rem; }
 
-    .chat-container { background: #fff; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); overflow: hidden; display: flex; flex-direction: column; height: 400px; }
+    /* AI Chat Box */
+    .chat-container { background: #fff; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); overflow: hidden; display: flex; flex-direction: column; height: 250px; }
     .chat-header { background: #1a1a2e; color: #fff; padding: 14px; text-align: center; }
     .chat-header h3 { font-size: 1rem; color: #a0a0ff; margin: 0; }
     .chat-messages { flex: 1; padding: 16px; overflow-y: auto; background: #f7f7fb; display: flex; flex-direction: column; gap: 10px; }
@@ -51,12 +65,15 @@
     .edit-news-btn { font-size: 0.8rem; background: #eef0ff; color: #4446c0; border: none; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-weight: 600; }
     
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
-    .tile { display: block; background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); text-decoration: none; color: inherit; transition: 0.15s; }
+    .tile { display: block; background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); text-decoration: none; color: inherit; transition: 0.15s; position: relative; }
     .tile:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.09); }
     .tile h2 { font-size: 1rem; margin-bottom: 4px; }
     .tile p { font-size: 0.8rem; color: #666; }
     .tile.full { grid-column: span 2; background: #1a1a2e; color: #fff; }
     .tile.full p { color: #a0a0ff; }
+
+    /* Notification Badge */
+    .notif-badge { position: absolute; top: -5px; right: -5px; background: #c0392b; color: #fff; font-size: 0.75rem; font-weight: bold; padding: 4px 8px; border-radius: 50%; display: none; box-shadow: 0 2px 5px rgba(0,0,0,0.2); z-index: 10; }
 
     .feature-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 20px; box-shadow: 0 3px 12px rgba(0,0,0,0.05); }
     .feature-card h3 { font-size: 1rem; color: #2c2c7a; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 6px; }
@@ -97,6 +114,17 @@
       <button class="logout-btn" id="logoutBtn">Log out</button>
     </div>
 
+    <!-- Animated Welcome Banner -->
+    <div class="welcome-banner">
+      <h2>Welcome to StudyTrack</h2>
+      <div class="marquee-container">
+        <div class="marquee-text">
+          An academic space built to help you track your study hours, access past questions, chat with classmates, and achieve your academic goals. Stay consistent and let's get that First Class together. 
+          <span>Built by Ibn Wakeel</span>
+        </div>
+      </div>
+    </div>
+
     <div class="streak-box" id="streakBox">You are on a <span id="streakCount">0</span>-day study streak</div>
 
     <div class="task-box">
@@ -108,15 +136,16 @@
       <div id="taskList"></div>
     </div>
 
+    <!-- AI Chat Box -->
     <div class="chat-container">
       <div class="chat-header">
         <h3>StudyTrack Assistant</h3>
       </div>
       <div class="chat-messages" id="chatMessages">
-        <div class="bot-msg">Hello. I am your StudyTrack Assistant. I can create notes for you. Try typing: "Note on Photosynthesis" or "Note on Quadratic Equations".</div>
+        <div class="bot-msg">Hello. I am your StudyTrack Assistant. I can create notes for you or answer any questions about how to use this app. Try typing: "How do I log my report?" or "What is StudyTrack?".</div>
       </div>
       <div class="chat-input-area">
-        <input type="text" id="aiInput" placeholder="Ask for notes or motivation..." />
+        <input type="text" id="aiInput" placeholder="Ask for notes or app help..." />
         <button id="aiBtn">Send</button>
       </div>
     </div>
@@ -133,7 +162,13 @@
     <div class="grid">
       <a href="daily.html" class="tile"><h2>Daily Report</h2><p>Log your study hours</p></a>
       <a href="weekly.html" class="tile"><h2>Weekly Report</h2><p>Reflect on your week</p></a>
-      <a href="studyroom.html" class="tile"><h2>Study Room</h2><p>Chat and share resources</p></a>
+      
+      <!-- Study Room Tile with Notification Badge -->
+      <a href="studyroom.html" class="tile" id="studyRoomTile">
+        <div class="notif-badge" id="studyRoomBadge">0</div>
+        <h2>Study Room</h2><p>Chat and share resources</p>
+      </a>
+      
       <a href="resources.html" class="tile"><h2>Past Questions</h2><p>Download materials</p></a>
       <a href="focus.html" class="tile full"><h2>Start Focus Session</h2><p>25 minutes of deep work.</p></a>
       
@@ -209,6 +244,27 @@
       document.getElementById("welcome").textContent = "Hi, " + (user.full_name || "Student");
       document.getElementById("today").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
+      // --- CHECK FOR UNREAD STUDY ROOM MESSAGES ---
+      async function checkUnreadMessages() {
+        const lastVisit = localStorage.getItem(`lastChatVisit_${user.email}`);
+        const badge = document.getElementById("studyRoomBadge");
+        
+        if (!lastVisit) {
+          badge.style.display = "none";
+          return;
+        }
+
+        const { data } = await db.from("posts").select("id").gt("created_at", lastVisit);
+        
+        if (data && data.length > 0) {
+          badge.textContent = data.length > 9 ? "9+" : data.length;
+          badge.style.display = "block";
+        } else {
+          badge.style.display = "none";
+        }
+      }
+      checkUnreadMessages();
+
       async function loadTasks() {
         const { data } = await db.from("tasks").select("*").eq("student_email", user.email).order("created_at", { ascending: true });
         const list = document.getElementById("taskList");
@@ -251,6 +307,7 @@
 
       loadTasks();
 
+      // --- UPDATED CHAT BOT LOGIC ---
       document.getElementById("aiBtn").addEventListener("click", () => {
         const inputField = document.getElementById("aiInput");
         const query = inputField.value.trim();
@@ -275,18 +332,59 @@
           let lowerQuery = query.toLowerCase();
           let response = "";
 
-          if (lowerQuery.includes("note on photosynthesis") || lowerQuery.includes("photosynthesis")) {
-            response = "NOTES: PHOTOSYNTHESIS\n\nDefinition: The process by which green plants use sunlight to synthesize nutrients from carbon dioxide and water.\n\nEquation:\n6CO2 + 6H2O + Light Energy -> C6H12O6 + 6O2\n\nKey Stages:\n1. Light-Dependent Reactions: Happens in the thylakoid. Water is split, oxygen is released, and ATP/NADPH are produced.\n2. Calvin Cycle (Light-Independent): Happens in the stroma. CO2 is fixed into glucose using ATP and NADPH.\n\nKey Factors: Light intensity, CO2 concentration, and temperature.";
+          // App Knowledge Base
+          if (lowerQuery.includes("what is study track") || lowerQuery.includes("what is studytrack") || lowerQuery.includes("about this app") || lowerQuery.includes("about studytrack")) {
+            response = "StudyTrack is an academic space built by Ibn Wakeel to help students track their study hours, access past questions, chat with classmates, and achieve their academic goals. It includes features like a Focus Timer, To-Do List, GPA Calculator, and this AI Assistant.";
+          }
+          else if (lowerQuery.includes("how do i log") || lowerQuery.includes("log my report") || lowerQuery.includes("daily report")) {
+            response = "To log your study hours, go back to the dashboard and click on 'Daily Report'. Fill in the date, the courses you studied, hours spent reading, and your confidence level. Click 'Submit' to save it. Make sure you do this every day to build your streak!";
+          }
+          else if (lowerQuery.includes("weekly report")) {
+            response = "The Weekly Report is for reflecting on your entire week. Go to 'Weekly Report' on the dashboard. Rate your week, tell us your strongest and weakest courses, and set a goal for next week.";
+          }
+          else if (lowerQuery.includes("past question") || lowerQuery.includes("download")) {
+            response = "You can find past questions in the 'Past Questions' section on the dashboard. If your course is not there, click 'Message Admin' to ask for it.";
+          }
+          else if (lowerQuery.includes("focus") || lowerQuery.includes("pomodoro")) {
+            response = "The Focus Timer (Pomodoro) helps you beat procrastination. Click 'Start Focus Session' on the dashboard. Study for 25 minutes, and the app will automatically log 25 minutes of study time to your Daily Report.";
+          }
+          else if (lowerQuery.includes("gpa")) {
+            response = "Scroll down on your dashboard to find the 'Quick GPA Calculator'. Just enter your course units and select your grade (A, B, C, etc.), and it will calculate your GPA instantly.";
+          }
+          else if (lowerQuery.includes("streak")) {
+            response = "Your streak is shown at the top of your dashboard. You get a streak by submitting your Daily Report every single day. Don't break the chain!";
+          }
+          else if (lowerQuery.includes("message admin") || lowerQuery.includes("talk to admin") || lowerQuery.includes("contact")) {
+            response = "If you have a personal issue, complaint, or need a specific resource, click the 'Message Admin' button on your dashboard. The Admin will reply to you privately.";
+          }
+          else if (lowerQuery.includes("study room") || lowerQuery.includes("chat")) {
+            response = "The Study Room is where you can chat with your classmates. You can share links, voice notes, and create group chats for specific courses. If you have been away, you will see a notification when you enter.";
+          }
+          else if (lowerQuery.includes("install")) {
+            response = "You can install StudyTrack on your phone like a real app. Look for the green 'Install App' banner at the top of your dashboard, or click the three dots in your browser and select 'Add to Home Screen'.";
+          }
+          else if (lowerQuery.includes("login") || lowerQuery.includes("log in")) {
+            response = "To log in, go to the homepage, enter your registered email and password, and click 'Log in'. If you have forgotten your password, click 'Forgot password?' to reset it.";
+          }
+          else if (lowerQuery.includes("signup") || lowerQuery.includes("sign up") || lowerQuery.includes("register")) {
+            response = "To create an account, go to the homepage and click 'Create Account'. Enter your name, email, and a password (at least 6 characters). Then click 'Sign up'.";
+          }
+          
+          // Notes Knowledge Base
+          else if (lowerQuery.includes("note on photosynthesis") || lowerQuery.includes("photosynthesis")) {
+            response = "NOTES: PHOTOSYNTHESIS\n\nDefinition: The process by which green plants use sunlight to synthesize nutrients from carbon dioxide and water.\n\nEquation: 6CO2 + 6H2O + Light Energy -> C6H12O6 + 6O2\n\nKey Stages:\n1. Light-Dependent Reactions: Happens in the thylakoid.\n2. Calvin Cycle: Happens in the stroma.";
           } 
           else if (lowerQuery.includes("note on quadratic") || lowerQuery.includes("quadratic equation")) {
-            response = "NOTES: QUADRATIC EQUATIONS\n\nDefinition: A second-order polynomial equation in a single variable x, with a not equal to 0.\n\nStandard Form:\nax2 + bx + c = 0\n\nFormulas to Know:\n1. Quadratic Formula: x = [-b +/- sqrt(b2 - 4ac)] / 2a\n2. Discriminant (D = b2 - 4ac):\n   - If D > 0: Two distinct real roots.\n   - If D = 0: One real root.\n   - If D < 0: Two complex roots.\n\nMethods to Solve:\n- Factorization\n- Completing the square\n- Quadratic formula";
+            response = "NOTES: QUADRATIC EQUATIONS\n\nDefinition: A second-order polynomial equation with a not equal to 0.\n\nStandard Form: ax2 + bx + c = 0\n\nFormula: x = [-b +/- sqrt(b2 - 4ac)] / 2a";
           }
           else if (lowerQuery.includes("note on newton") || lowerQuery.includes("newton's law")) {
-            response = "NOTES: NEWTON'S LAWS OF MOTION\n\n1. First Law (Inertia): An object remains at rest or in uniform motion unless acted upon by an external force.\n\n2. Second Law (F = ma): The acceleration of an object is directly proportional to the net force and inversely proportional to its mass.\nFormula: F = m x a\n\n3. Third Law (Action-Reaction): For every action, there is an equal and opposite reaction.";
+            response = "NOTES: NEWTON'S LAWS OF MOTION\n\n1. First Law (Inertia): An object remains at rest unless acted upon by an external force.\n2. Second Law (F = ma): Force equals mass times acceleration.\n3. Third Law (Action-Reaction): Every action has an equal and opposite reaction.";
           }
           else if (lowerQuery.includes("note on cell") || lowerQuery.includes("cell biology")) {
-            response = "NOTES: THE CELL\n\nDefinition: The basic structural and functional unit of all living organisms.\n\nTypes:\n1. Prokaryotic: No nucleus (e.g., Bacteria).\n2. Eukaryotic: Has a nucleus (e.g., Plant and Animal cells).\n\nKey Organelles:\n- Nucleus: Control center (contains DNA).\n- Mitochondria: Powerhouse of the cell (produces ATP).\n- Ribosomes: Protein synthesis.\n- Cell Membrane: Controls what enters and exits.";
+            response = "NOTES: THE CELL\n\nThe basic structural unit of living organisms.\n\nTypes: Prokaryotic (no nucleus) and Eukaryotic (has nucleus).\n\nKey Organelles: Nucleus (control center), Mitochondria (powerhouse), Ribosomes (protein synthesis).";
           }
+          
+          // Motivation & General
           else if (lowerQuery.includes("timetable") || lowerQuery.includes("schedule")) {
             response = "STUDY TIMETABLE\n\n- Morning (6-8 AM): Hardest subject (Maths/Physics)\n- Afternoon (2-4 PM): Reading and note-taking\n- Evening (7-9 PM): Past questions practice\n- Before bed: 15 mins revision.";
           } 
@@ -294,10 +392,10 @@
             response = "Don't give up. Every hour you study now is a step closer to your dream. Your future self is thanking you for the work you do today. Go drink water and get back to it.";
           } 
           else if (lowerQuery.includes("how to study") || lowerQuery.includes("tip")) {
-            response = "STUDY TIP: Use the Pomodoro Technique. Study for 25 minutes (use the Focus button in this app), then rest for 5 minutes. Always solve past questions after reading. Reading alone is not enough.";
+            response = "STUDY TIP: Use the Pomodoro Technique. Study for 25 minutes, then rest for 5 minutes. Always solve past questions after reading. Reading alone is not enough.";
           } 
           else if (lowerQuery.includes("hi") || lowerQuery.includes("hello")) {
-            response = "Hello. I am your StudyTrack Assistant. I can generate notes for you. Try typing: 'Note on Photosynthesis', 'Note on Newton's Laws', or 'Note on Quadratic Equations'.";
+            response = "Hello. I am your StudyTrack Assistant. I can generate notes for you, or answer any questions about how to use StudyTrack. How can I help you today?";
           } 
           else {
             response = "I am still learning. I don't have notes on that specific topic yet. Please click the 'Message Admin' button on your dashboard to ask your teacher directly.";
@@ -352,9 +450,7 @@
       document.getElementById("saveNewsBtn").addEventListener("click", async () => {
         const newText = document.getElementById("newsInput").value.trim();
         if (!newText) return;
-        // Delete only the old news, NOT the resources
         await db.from("news").delete().not("content", "like", "RESOURCE:%").not("content", "like", "SETTING:%").neq("id", "00000000-0000-0000-0000-000000000000");
-        // Insert new news
         await db.from("news").insert({ content: newText });
         
         document.getElementById("newsText").textContent = newText;
