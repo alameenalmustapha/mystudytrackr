@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Study Room — StudyTrack</title>
+  <title>Study Room - StudyTrack</title>
   <link rel="manifest" href="manifest.json">
   <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('service-worker.js'); }</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -70,12 +70,12 @@
 <body>
   <main class="wrap">
     <div class="top">
-      <h1>💬 The Study Room</h1>
+      <h1>Study Room</h1>
       <button class="logout-btn" id="logoutBtn">Log out</button>
     </div>
     <p class="subtitle" style="color:#777; font-size:0.9rem; margin-bottom: 16px;">Ask questions, share updates, or record a voice note.</p>
 
-    <input type="text" class="search-bar" id="searchBar" placeholder="🔍 Search messages..." oninput="loadChat()" />
+    <input type="text" class="search-bar" id="searchBar" placeholder="Search messages..." oninput="loadChat()" />
 
     <div class="chat-feed" id="chatFeed">
       <div class="loading" id="loader">Loading messages...</div>
@@ -83,20 +83,19 @@
 
     <div class="composer-area" id="composerArea">
       <div class="admin-controls" id="adminControls" style="display:none;">
-        <button class="admin-btn btn-poll" id="createPollBtn"> Create Poll</button>
-        <button class="admin-btn btn-clear" id="clearChatBtn"> Clear Chat</button>
+        <button class="admin-btn btn-poll" id="createPollBtn">Create Poll</button>
+        <button class="admin-btn btn-clear" id="clearChatBtn">Clear Chat</button>
       </div>
       <form class="composer" id="chatForm">
-        <button type="button" class="btn-mic" id="anonBtn" title="Ask Anonymously" style="background:#eef0ff; color:#4446c0;">🕵️</button>
-        <button type="button" class="btn-mic" id="micBtn" title="Record Voice Note">🎤</button>
+        <button type="button" class="btn-mic" id="micBtn" title="Record Voice Note">Mic</button>
         <input type="text" id="chatInput" placeholder="Type a message..." autocomplete="off" />
         <button type="submit" class="btn-send" id="sendBtn">Send</button>
       </form>
-      <p class="attach-help" id="helpText"> Paste an image/PDF link or click the mic to record.</p>
+      <p class="attach-help" id="helpText">Paste an image/PDF link or click the mic to record.</p>
     </div>
 
     <div class="locked-warning" id="lockedWarning">
-       The Study Room is currently locked by the Admin. You cannot send messages right now.
+      The Study Room is currently locked by the Admin. You cannot send messages right now.
     </div>
   </main>
 
@@ -119,6 +118,22 @@
       window.location.href = "login.html";
     });
 
+    // --- CHECK MISSED MESSAGES ---
+    async function checkMissedMessages() {
+      const lastVisit = localStorage.getItem(`lastChatVisit_${user.email}`);
+      const now = new Date().toISOString();
+
+      if (lastVisit) {
+        const { data } = await db.from("posts").select("id").gt("created_at", lastVisit);
+        if (data && data.length > 0) {
+          alert(`Welcome back! You missed ${data.length} new message(s) since your last visit.`);
+        }
+      }
+      
+      localStorage.setItem(`lastChatVisit_${user.email}`, now);
+    }
+    checkMissedMessages();
+
     // --- LOCK STATUS ---
     async function checkRoomStatus() {
       const { data } = await db.from("news").select("content").eq("content", "SETTING:LOCKED").maybeSingle();
@@ -128,20 +143,6 @@
       else { composer.style.display = "block"; warning.style.display = "none"; }
     }
     checkRoomStatus();
-
-    // --- ANONYMITY ---
-    let isAnonymous = false;
-    const anonBtn = document.getElementById("anonBtn");
-    anonBtn.addEventListener("click", () => {
-      isAnonymous = !isAnonymous;
-      if (isAnonymous) {
-        anonBtn.style.background = "#4446c0"; anonBtn.style.color = "#fff";
-        document.getElementById("helpText").textContent = " Anonymous Mode ON: Your next message will be hidden.";
-      } else {
-        anonBtn.style.background = "#eef0ff"; anonBtn.style.color = "#4446c0";
-        document.getElementById("helpText").textContent = " Paste an image/PDF link or click the mic to record.";
-      }
-    });
 
     // --- SEND MESSAGE ---
     document.getElementById("chatForm").addEventListener("submit", async (e) => {
@@ -153,18 +154,14 @@
       btn.disabled = true; btn.textContent = "...";
 
       const { error } = await db.from("posts").insert({
-        author_name: isAnonymous ? "Anonymous Student" : (user.full_name || user.email),
-        author_email: isAnonymous ? "anonymous@hidden.com" : user.email,
+        author_name: user.full_name || user.email,
+        author_email: user.email,
         author_role: user.role,
         body: text
       });
 
       if (error) alert("Failed to send: " + error.message);
-      else { 
-        input.value = ""; 
-        if(isAnonymous) anonBtn.click(); 
-        loadChat(); 
-      }
+      else { input.value = ""; loadChat(); }
       btn.disabled = false; btn.textContent = "Send";
     });
 
@@ -185,13 +182,13 @@
             const fileName = `voice_${Date.now()}_${user.email.split('@')[0]}.webm`;
             helpText.textContent = "Uploading audio...";
             const { data, error } = await db.storage.from('audio-notes').upload(fileName, audioBlob);
-            if (error) { alert("Upload failed: " + error.message); helpText.textContent = " Paste a link or record."; return; }
+            if (error) { alert("Upload failed: " + error.message); helpText.textContent = "Paste a link or record."; return; }
             const { data: publicUrl } = db.storage.from('audio-notes').getPublicUrl(fileName);
             await db.from("posts").insert({ author_name: user.full_name || user.email, author_email: user.email, author_role: user.role, body: `AUDIO:${publicUrl.publicUrl}` });
-            helpText.textContent = "💡 Paste a link or record.";
+            helpText.textContent = "Paste a link or record.";
             loadChat();
           };
-          mediaRecorder.start(); isRecording = true; micBtn.classList.add("recording"); helpText.textContent = "🔴 Recording...";
+          mediaRecorder.start(); isRecording = true; micBtn.classList.add("recording"); helpText.textContent = "Recording...";
         } catch (err) { alert("Microphone denied."); }
       } else {
         mediaRecorder.stop(); mediaRecorder.stream.getTracks().forEach(track => track.stop());
@@ -211,7 +208,7 @@
 
     // --- CLEAR CHAT ---
     document.getElementById("clearChatBtn").addEventListener("click", async () => {
-      if (!confirm("⚠️ Clear ENTIRE chat? Cannot be undone.")) return;
+      if (!confirm("Clear ENTIRE chat? Cannot be undone.")) return;
       await db.from("posts").delete().neq("id", "00000000-0000-0000-0000-000000000000");
       loadChat();
     });
@@ -266,7 +263,7 @@
         } else {
           bodyHTML = escape(msg.body);
           if (bodyHTML.match(/\.(jpeg|jpg|gif|png)$/i)) bodyHTML = `<a href="${bodyHTML}" target="_blank"><img src="${bodyHTML}" class="chat-image" alt="Image" /></a>`;
-          else if (bodyHTML.match(/\.(pdf)$/i)) bodyHTML = `<a href="${bodyHTML}" target="_blank" class="pdf-link"> View PDF Document</a>`;
+          else if (bodyHTML.match(/\.(pdf)$/i)) bodyHTML = `<a href="${bodyHTML}" target="_blank" class="pdf-link">View PDF Document</a>`;
         }
 
         return `<div class="message ${isAdminMsg ? 'admin-msg' : ''}"><div class="msg-header"><span class="msg-name ${isAdminMsg ? 'admin-badge' : ''}">${escape(msg.author_name)}</span><span class="msg-time">${timeAgo(msg.created_at)}</span></div><div class="msg-body">${bodyHTML}</div>${deleteBtn}</div>`;
